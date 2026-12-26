@@ -1428,6 +1428,7 @@ func swappingOutOfBandAnElementThatTheHxKeepsIsRefusedOnceAtTheCall(
     "click from:(closest <a,[title='x,y']/>,<c/>)", "click from:(<a,b/>, next <c,d/>)",
     // Given whole to the browser's matches.
     #"click target:(.a\,)"#, #"click target:(.a\, b)"#, "click target:([title='a, body, b'])",
+    #"click target:(.a\ ,p)"#, #"click target:.a\000020 once"#,
     "click from:([title='a b'])", #"click from:[title="a(b"] once"#,
     #"click from:closest [title="a(b"]"#,
     "click from:next  delay:1s", "every 1.5s", "every 2m[a]", "every 500", "click delay:.5s",

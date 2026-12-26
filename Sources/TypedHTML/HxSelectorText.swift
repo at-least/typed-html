@@ -52,6 +52,7 @@ extension CSSSelector {
   /// Of a selector that stands where no `HxSelector` does and that htmx reads as one. `subject` begins each refusal;
   /// `window` is the fix where the place has a case for it.
   func checkInSwap(_ subject: Wording, window: Wording? = nil, into found: inout InitRefusals) {
+    let refusedBefore = found.list.count
     check(into: &found)
     guard !holdsHtmxsMarks(value) else { return }
     if let word = keyword(in: .attribute)?.rawValue {
@@ -63,6 +64,10 @@ extension CSSSelector {
     }
     if !isOneItem(markedForHtmx(value), isLast: true) {
       found.refuse(subject, .escaped(value), marksInASwapsSelector)
+    }
+    // Of one between htmx's marks it takes the marks off after it has trimmed.
+    if found.list.count == refusedBefore, endsInAnEscapedSpace(markedForHtmx(value)) {
+      found.refuse(subject, .escaped(value), endSpaceOfACSSSelector)
     }
   }
 
@@ -83,3 +88,11 @@ let marksInAnHxSelector = marksInAString(
 private let marksInASwapsSelector = marksInAString(
   ##"#"[title='a\00003cb']"# for the title "a<b" and #"[title='a\00002f>b']"# for the title "a/>b""##
 )
+
+private func endSpace(_ example: Wording) -> Wording {
+  " ends in an escaped space, which htmx takes off: write it as CSS's escape, as in \(example) for an element of the class \"a \""
+}
+
+let endSpaceOfAnHxSelector = endSpace(##".css(#".a\000020"#)"##)
+/// The example is the literal alone.
+let endSpaceOfACSSSelector = endSpace(##"#".a\000020"#"##)

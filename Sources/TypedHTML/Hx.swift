@@ -692,7 +692,11 @@ public enum HxSelector: Hashable, Sendable {
       }
     case .this, .nextSibling, .previousSibling, .inherit: break
     }
-    if place == .triggerSource { checkPieces(into: &found) }
+    if place == .triggerSource {
+      checkPieces(into: &found)
+    } else if let selector = css, found.list.count == refusedBefore, endsInAnEscapedSpace(text) {
+      found.refuse(subject, .argument(selector.value), endSpaceOfAnHxSelector)
+    }
     let isRead = found.list.count == refusedBefore
     if case .css(let selector) = self, selector.namesOneID {
       found.refuse(
@@ -710,8 +714,7 @@ public enum HxSelector: Hashable, Sendable {
     if !isSplit && endsInAnEscapedSpace(selector.value) {
       found.refuse(
         subject, .argument(selector.value),
-        ##" in from: ends in an escaped space, which htmx takes off: write it as CSS's escape, as in .css(#".a\000020"#) for an element of the class "a ""##
-      )
+        " in from:\(endSpaceOfAnHxSelector)")
     } else if keyword.isEmpty {
       guard changesWhereHtmxSplitsIt(selector.value) else { return }
       found.refuse(
@@ -935,7 +938,14 @@ public struct HxTrigger: Sendable {
     }
     if let target {
       target.check(into: &found)
-      if !holdsHtmxsMarks(target.value) { checkModifier(target.value, into: &found) }
+      if !holdsHtmxsMarks(target.value) {
+        let refusedBefore = found.list.count
+        checkModifier(target.value, into: &found)
+        // Its parser trims what stands in the parentheses, and gives it to the browser's `matches`.
+        if found.list.count == refusedBefore, endsInAnEscapedSpace(target.value) {
+          found.refuse("HxTrigger selector", .quoted(target.value), endSpaceOfACSSSelector)
+        }
+      }
     }
     var words = [event.name + (filterText.map { "[" + $0 + "]" } ?? "")]
     if once { words.append("once") }

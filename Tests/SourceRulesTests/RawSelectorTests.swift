@@ -99,6 +99,8 @@ private let space =
     (#"click from:(.a\ )"#, space, #"click from:(.a\000020)"#, [#".a\ "#]),
     (#"intersect root:(.a\ )"#, space, #"intersect root:(.a\000020)"#, [#".a\ "#]),
     (#"click from:(.a\ ,b)"#, space, #"click from:(.a\000020,b)"#, [#".a\ "#, "b"]),
+    (#"click target:(.a\ )"#, space, #"click target:(.a\000020)"#, [#".a\ "#]),
+    (#"click target:{p,.a\ } once"#, space, #"click target:(p,.a\000020) once"#, ["p", #".a\ "#]),
     (#"click from:closest (.a\ )"#, space, #"click from:(closest .a\000020)"#, [#"closest .a\ "#]),
     (#"click from:next {.a\ } once"#, space, #"click from:(next .a\000020) once"#, [#"next .a\ "#]),
     (
@@ -143,7 +145,7 @@ private let space =
 func aRawSelectorThatHtmxReadsAsAnotherIsRefusedWithTheTriggerToWrite(
   given: StaticString, rule: String, written: StaticString, pieces: [String]
 ) throws {
-  let selector = try #require(written.description.firstMatch(of: /(?:from|root):\((.*)\)/))
+  let selector = try #require(written.description.firstMatch(of: /(?:from|root|target):\((.*)\)/))
   #expect(refusals(given) == [refusal(given, rule + literal + selector.0)])
   #expect(page(given).render().html == #"<div hx-trigger="keyup"></div>"#)
   #expect(refusals(written) == [])

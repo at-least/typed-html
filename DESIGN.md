@@ -243,6 +243,14 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     itself at the end (`.a\,`), as htmx drops the empty piece after it. `form, body` is refused there too, where the
     word is the same element, as one rule holds for all.
 
+    **An escaped space at a selector's end**, as in `.a\ ` for the class `a `, is refused where htmx trims the selector and
+    leaves the `\`, which is no CSS (`endsInAnEscapedSpace`), with `\000020` to write, which htmx neither trims nor splits
+    at: in `target:`, `indicator:`, `disabledElt:`, `include:` and `sync:`, after a word of htmx's too, in `.bySelector`, all
+    of which `normalizeSelector` trims, and in a trigger's `from:` and `target:`, which the trigger's parser trims. `scroll:`
+    and `show:` refuse each space, at which `hx-swap` is split. Taken is what keeps the space: `select:`, which htmx gives to
+    the browser as it is, and a selector with a comma in the attributes, as the two marks that are written around it come
+    off after the trimming.
+
     A `.css` that starts with a word of htmx's (`HtmxKeyword`) is refused with the case that says it, and so is a
     selector of a swap's `scroll:` and `show:` and of `.bySelector`, where htmx looks for its words too. Taken are
     `body`, the same element to htmx and to CSS, and `unset`, by which a page drops an ancestor's (hx-select.html).
@@ -1560,8 +1568,9 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     that holds them is told what to do and given no text, as the word before `<a,b/>` is no word before `a` and before
     `b`. Taken is what the typed `.css` is refused for, a piece after a comma that begins with a word of htmx's,
     `from:(form,closest b)`, in either order: `raw` is written in htmx's own language, in which that is a list of two of
-    its selectors and is read so, where `.css` says that the text is CSS. `target:`'s is not judged by this, as htmx
-    gives it whole to the browser's `matches`. `HtmxSelector.swift` holds the one rule of the pieces, for the lists of
+    its selectors and is read so, where `.css` says that the text is CSS. `target:`'s is not judged by its commas,
+    as htmx gives it whole to the browser's `matches`, but trimmed, so an escaped space at its end is refused there too,
+    `target:(.a\ )`. `HtmxSelector.swift` holds the one rule of the pieces, for the lists of
     an attribute, the typed `from:`, `raw` and the lint of its literal. A value
     is refused that htmx takes for another: none at all, a modifier's word (`delay:once`), and a time that is no number
     whole and htmx's unit, as `parseFloat` drops what follows it (`every 1h` is 1 ms). `every` needs one above zero, or it is

@@ -381,14 +381,15 @@ private struct TriggerReader: ~Copyable {
     }
   }
 
-  /// What querySelectorAllExt makes of a selector that was read whole. `target:`'s it does not get, but the browser's
-  /// `matches`. `keyword`: the word of htmx's before the selector's parentheses.
+  /// What htmx makes of a selector that was read whole: `target:`'s it gives to the browser's `matches`, and the others to
+  /// querySelectorAllExt. `keyword`: the word of htmx's before the selector's parentheses.
   private func misreadList(
     _ selector: String, of word: String, after keyword: String? = nil
   ) -> Wording? {
-    guard word != "target", let misreading = htmxMisreading(of: selector, after: keyword) else {
-      return nil
-    }
+    let found =
+      word == "target"
+      ? htmxMisreading(ofWhole: selector) : htmxMisreading(of: selector, after: keyword)
+    guard let misreading = found else { return nil }
     let split: Wording =
       "htmx splits the selector of \(code: word): at its commas, one of a string or a name too, "
     let marks: Wording =

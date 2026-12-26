@@ -212,6 +212,97 @@ func anEscapedSpaceAtTheEndOfATriggersSourceIsRefused(selector: HxSelector, name
   #expect(refusals(from: .closest(#".a\000020"#)) == [])
 }
 
+private func endSpace(_ example: String) -> String {
+  " ends in an escaped space, which htmx takes off: write it as CSS's escape, as in \(example) for an element of the class \"a \""
+}
+
+/// normalizeSelector trims the selector of every attribute that querySelectorAllExt reads, and hx-trigger's parser that of
+/// `target:`, which it gives to the browser's `matches`.
+@Test(arguments: [
+  HxSelector.css, HxSelector.closest, HxSelector.find, HxSelector.next, HxSelector.previous,
+])
+func anEscapedSpaceAtTheEndIsRefusedInEachAttributeThatHtmxTrims(
+  make: @Sendable (CSSSelector) -> HxSelector
+) throws {
+  let item = make(#".a\ "#)
+  let name = try #require("\(item)".prefix { $0 != "(" }.split(separator: ".").last)
+  let want =
+    ##"Pages/Jobs.swift:42: div: HxSelector.\##(name)(".a\\ ")"##
+    + endSpace(##".css(#".a\000020"#)"##)
+  let nothing = ":not(*)"
+  for (hx, html) in [
+    (Hx(target: item, fileID: place, line: 42), "hx-target=\"\(nothing)\""),
+    (Hx(indicator: [item], fileID: place, line: 42), "hx-indicator=\"\(nothing)\""),
+    (Hx(disabledElt: [.css("p"), item], fileID: place, line: 42), "hx-disabled-elt=\"p\""),
+    (Hx(include: [item, .css("p")], fileID: place, line: 42), "hx-include=\"p\""),
+    (Hx(sync: HxSync(item), fileID: place, line: 42), "hx-sync=\"unset\""),
+    (Hx(sync: HxSync(item, strategy: .abort), fileID: place, line: 42), "hx-sync=\"unset\""),
+  ] {
+    #expect(refusals(hx) == [want])
+    #expect(written(hx) == "<div \(html)></div>")
+  }
+}
+
+@Test func anEscapedSpaceAtTheEndOfACSSSelectorIsRefusedWhereHtmxTrimsIt() {
+  let end = endSpace(##"#".a\000020"#"##)
+  for (hx, want) in [
+    (
+      Hx(swapOOB: .bySelector(.innerHTML, #".a\ "#), fileID: place, line: 42),
+      ##"Hx swapOOB: .bySelector's selector ".a\\ ""## + end
+    ),
+    (
+      Hx(trigger: [HxTrigger(.click, target: #".a\ "#, fileID: place, line: 42)]),
+      ##"HxTrigger selector ".a\ ""## + end
+    ),
+    (
+      Hx(trigger: [HxTrigger(.click, target: #"p,.a\ "#, fileID: place, line: 42)]),
+      ##"HxTrigger selector "p,.a\ ""## + end
+    ),
+    // Split at the space before, so refused for each.
+    (
+      Hx(swap: HxSwap(.innerHTML, scroll: .topOf(#".a\ "#), fileID: place, line: 42)),
+      ##"HxSwap scroll: selector ".a\ ": htmx splits hx-swap at each space: give a selector holding none, such as the element's id ("#results"), a class or "main>form""##
+    ),
+    (
+      Hx(swap: HxSwap(.innerHTML, show: .bottomOf(#".a\ "#), fileID: place, line: 42)),
+      ##"HxSwap show: selector ".a\ ": htmx splits hx-swap at each space: give a selector holding none, such as the element's id ("#results"), a class or "main>form""##
+    ),
+  ] {
+    #expect(refusals(hx) == ["Pages/Jobs.swift:42: div: \(want)"])
+  }
+}
+
+/// htmx gives `select:` to the browser as it is. A selector that holds a comma stands between its marks, which it takes off
+/// after it has trimmed, and a trigger's `target:` is trimmed at its ends alone.
+@Test func anEscapedSpaceThatHtmxKeepsIsTaken() {
+  let css: CSSSelector = #"p,.a\ "#
+  let hx = Hx(
+    target: .css(css), swap: HxSwap(.innerHTML), trigger: [HxTrigger(.click, target: #".a\ ,p"#)],
+    select: #".a\ "#, indicator: [.closest(css), .css("p")],
+    sync: HxSync(.find(css), strategy: .abort),
+    swapOOB: .bySelector(.innerHTML, css))
+  #expect(refusals(hx) == [])
+  #expect(
+    written(hx)
+      == #"<div hx-target="<p,.a\ />" hx-swap="innerHTML" hx-trigger="click target:(.a\ ,p)" hx-select=".a\ " hx-indicator="closest <p,.a\ />, p" hx-sync="find <p,.a\ />:abort" hx-swap-oob="innerHTML:<p,.a\ />"></div>"#
+  )
+}
+
+@Test func theEscapeOfASpaceAtTheEndIsTakenWhereverASelectorStands() {
+  let css: CSSSelector = #".a\000020"#
+  let hx = Hx(
+    target: .css(css), swap: HxSwap(.innerHTML, scroll: .topOf(css), show: .bottomOf(css)),
+    trigger: [HxTrigger(.click, from: .element(.closest(css)), target: css, consume: true)],
+    select: css, indicator: [.closest(css), .css("p")], disabledElt: [.find(css), .next(css)],
+    include: [.css(css), .previous(css)], sync: HxSync(.css(css), strategy: .abort),
+    swapOOB: .bySelector(.innerHTML, css))
+  #expect(refusals(hx) == [])
+  #expect(
+    written(hx)
+      == #"<div hx-target=".a\000020" hx-swap="innerHTML scroll:.a\000020:top show:.a\000020:bottom" hx-trigger="click from:closest .a\000020 target:.a\000020 consume" hx-select=".a\000020" hx-indicator="closest .a\000020, p" hx-disabled-elt="find .a\000020, next .a\000020" hx-include=".a\000020, previous .a\000020" hx-sync=".a\000020:abort" hx-swap-oob="innerHTML:.a\000020"></div>"#
+  )
+}
+
 /// htmx joins the pieces that begin with no word of its own by commas again.
 @Test(arguments: [
   "th,td", "form, .field", "[title='a,b']", "[title='a,this b']", "[title='a,inherit b']",

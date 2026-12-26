@@ -96,11 +96,11 @@ private let heldElsewhere: [String: (file: String, test: String)] = [
     (
       "Tests/AcceptanceTests/HxTests.swift", "aSelectorOfASwapStartingWithAnHtmxKeywordIsRefused"
     ),
-  // The page's selector in a trigger's from: is refused for its comma.
-  " in from: ends in an escaped space, which htmx takes off: write it as CSS's escape, as in .css(#\".a\\000020\"#) for an element of the class \"a \"":
+  // No selector of the page's ends in one.
+  " ends in an escaped space, which htmx takes off: write it as CSS's escape, as in … for an element of the class \"a \"":
     (
       "Tests/AcceptanceTests/HxSelectorListTests.swift",
-      "anEscapedSpaceAtTheEndOfATriggersSourceIsRefused"
+      "anEscapedSpaceAtTheEndIsRefusedInEachAttributeThatHtmxTrims"
     ),
   // No element of the page is swapped by an attribute of `attributes:`.
   " holds a comma, at which htmx splits what it finds the element of hx-swap-oob by, or whitespace, which it takes off its end: name the element in the attribute's value after the style, with CSS's escape, as in …":

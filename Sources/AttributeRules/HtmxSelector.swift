@@ -169,6 +169,13 @@ package func htmxMisreading(of list: String, after keyword: String?) -> HtmxMisr
   return HtmxMisreading(cause: cause, written: selectors.joined(separator: ","))
 }
 
+/// The same of a selector that htmx trims and gives whole to the browser's `matches`, a trigger's `target:`.
+package func htmxMisreading(ofWhole selector: String) -> HtmxMisreading? {
+  guard endsInAnEscapedSpace(selector) else { return nil }
+  return HtmxMisreading(
+    cause: .endSpace, written: escapedForHtmx(selector, endSpaceAlone: true))
+}
+
 private func trimmedByHtmx(_ text: String) -> String {
   let scalars = text.unicodeScalars.drop(while: isHtmxSpace)
   let end = scalars.lastIndex { !isHtmxSpace($0) }
