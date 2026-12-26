@@ -711,12 +711,29 @@ private let doneOtherwise: [(body: String, said: [String])] = [
     ["Site plugins 4 REPLACED, settings 4 REPLACED"]
   ),
   (
-    // the same assigned with another
+    // the same assigned with another, beside a constant of the name
     """
+    let targets = ["Site"]
     let package = Package(name: "site", targets: [.target(name: "Site", dependencies: [html], swiftSettings: strict, plugins: lint)])
-    extension Package { @MainActor func strip(targets more: [Target]) { (targets, name) = (more, "") } }
+    extension Package { @MainActor func strip(to more: [Target]) { (targets, name) = (more, "") } }
     """,
-    ["Site plugins 3 REPLACED, settings 3 REPLACED"]
+    ["Site plugins 4 REPLACED, settings 4 REPLACED"]
+  ),
+  (
+    // a name of a pattern after a ","
+    """
+    extension Target { func bare() { let other = 1, (a, strict) = (2, [SwiftSetting]()) } }
+    let package = Package(name: "site", targets: [.target(name: "Site", dependencies: [html], swiftSettings: strict, plugins: lint)])
+    """,
+    ["Site applied, settings 1 strict is declared more than once"]
+  ),
+  (
+    // a name after such a pattern
+    """
+    extension Target { func bare() { let other = 1, (a, b): (Int, Int) = (2, 3), lint = [String]() } }
+    let package = Package(name: "site", targets: [.target(name: "Site", dependencies: [html], swiftSettings: strict, plugins: lint)])
+    """,
+    ["Site plugins 1 lint is declared more than once, set"]
   ),
   (
     // targets that are the manifest's own names, a loop over all and more given
@@ -802,6 +819,22 @@ private let doneOtherwise: [(body: String, said: [String])] = [
     let package = Package(name: "site", targets: [.target(name: "Site", dependencies: [html], swiftSettings: strict, plugins: plugins)])
     """,
     ["Site plugins 3 plugins USED, set"]
+  ),
+  (
+    // the label of a parameter that has a name of its own
+    """
+    let package = Package(name: "site", targets: [.target(name: "Site", dependencies: [html], swiftSettings: strict, plugins: lint)])
+    func make(targets list: [Target]) -> Int { list.count }
+    """,
+    ["Site applied, set"]
+  ),
+  (
+    // the same of plugins and of swiftSettings, the first and a later one
+    """
+    let package = Package(name: "site", targets: [.target(name: "Site", dependencies: [html], swiftSettings: strict, plugins: lint)])
+    func make(plugins more: [Target.PluginUsage], swiftSettings given: [SwiftSetting]) -> Int { more.count + given.count }
+    """,
+    ["Site applied, set"]
   ),
 ]
 

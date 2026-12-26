@@ -207,14 +207,22 @@ private struct ManifestReader {
   }
 
   /// Each name of a `let` or a `var`, `let a = 1, b: Int = 2`. One after a "," has a type or a value, or the next "," right
-  /// after it, which tells it from a condition of the `if` that the `let` stands in.
+  /// after it, which tells it from a condition of the `if` that the `let` stands in; names in brackets have the first two
+  /// alone after theirs, as Swift takes no such pattern without a value, and `if let a, (b), c` has a condition there.
   private mutating func declareEach(after keyword: Int) {
     var next = keyword + 1
     repeat {
       // `let (a, b) = …` gives each a value that is not read, as `for (a, b) in …` does.
       declare(code(next) == "(" ? inside(next) : next..<(next + 1))
       next = expression(from: next).endIndex + 1
-    } while code(next - 1) == "," && [":", "=", ","].contains(code(next + 1))
+    } while code(next - 1) == "," && declaresAnother(at: next)
+  }
+
+  private func declaresAnother(at next: Int) -> Bool {
+    guard code(next) == "(", let end = close[next] else {
+      return [":", "=", ","].contains(code(next + 1))
+    }
+    return [":", "="].contains(code(end + 1))
   }
 
   private mutating func declare(_ places: some Sequence<Int>) {
@@ -403,10 +411,13 @@ private struct ManifestReader {
       || code(place + 1) == "." && ["append", "insert"].contains(code(place + 2))
   }
 
-  /// An argument's label, or where the manifest declares the name.
+  /// An argument's label, that of a parameter with a name of its own (`targets list: [Target]`), or where the manifest
+  /// declares the name.
   private func isNoUse(_ place: Int) -> Bool {
-    code(place + 1) == ":" && ["(", ","].contains(code(place - 1)) || code(place - 1) == "func"
-      || (declared[code(place) ?? ""] ?? []).contains(place)
+    let isNamedParameter =
+      place + 1 < tokens.endIndex && tokens[place + 1].kind == .word && code(place + 2) == ":"
+    return ["(", ","].contains(code(place - 1)) && (code(place + 1) == ":" || isNamedParameter)
+      || code(place - 1) == "func" || (declared[code(place) ?? ""] ?? []).contains(place)
   }
 
   // MARK: Loops over the targets

@@ -1132,8 +1132,8 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
       called on it, on that list or on that name, and no other call given it, as each may make another target of it. The
       list that a `for` goes over gives its targets to the loop's one variable, which is held to the same. None
       is followed that stands under `#if`, nor any of a kind that the manifest declares a function of the name of;
-    - a use of `targets` that is an argument's label, `+=`, `append` or `insert`, the whole list that a `for` goes over
-      (`for <t> in package.targets [where …]`), or a name that the manifest itself declares, where it is only read. At any
+    - a use of `targets` that is the label of an argument or a parameter, `+=`, `append` or `insert`, the whole list that a
+      `for` goes over (`for <t> in package.targets [where …]`), or a name that the manifest itself declares, where it is only read. At any
       other, `package.targets.removeAll()`, `replace(&targets)` in an extension of `Package` or a mere
       `package.targets.count`, no target of the manifest is followed, as each may be replaced there;
     - `<t>.plugins = …` in a loop `for <t> in package.targets [where …]` at the top level of the file, whose `where`
@@ -1141,7 +1141,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
       no target is added. The assignment is then what the target has, and keeps what it had where it names
       `<t>.plugins`.
 
-    Any other use of `plugins` in the manifest that is no argument's label and no name the manifest declares leaves the
+    Any other use of `plugins` in the manifest that is no such label and no name the manifest declares leaves the
     `plugins:` of every target not followed, and one of `swiftSettings` the settings: a method that assigns it, a loop
     under an `if`, a key path. A mere read does too, at the cost of a line in a summary, as telling a read from a change
     takes rules of its own, each of which can be wrong. A constant of the manifest's own of that name is
