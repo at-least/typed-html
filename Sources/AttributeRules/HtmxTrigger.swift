@@ -386,19 +386,33 @@ private struct TriggerReader: ~Copyable {
   private func misreadList(
     _ selector: String, of word: String, after keyword: String? = nil
   ) -> Wording? {
-    guard word != "target", let written = rewrittenForHtmx(selector, after: keyword) else {
+    guard word != "target", let misreading = htmxMisreading(of: selector, after: keyword) else {
       return nil
     }
     let split: Wording =
       "htmx splits the selector of \(code: word): at its commas, one of a string or a name too, "
-    let literal: Wording = "which a Swift literal holds between #\" and \"#"
-    let fix: Wording = "\(literal): \(code: word):(\(code: written))"
-    guard let keyword else {
-      return
-        "\(split)but at none between a \"<\" and a \"/>\", and then reads another than this: write what is text there as CSS's escapes, \(fix)"
+    let marks: Wording =
+      "leave out htmx's marks, the \"<\" before a selector and the \"/>\" after it"
+    let written = misreading.written.map { written -> Wording in
+      "which a Swift literal holds between #\" and \"#: \(code: word):(\(code: written))"
     }
-    return
-      "\(split)and reads what follows one without \(code: keyword): write \(code: keyword) before each selector, each of which then finds an element of its own, and a comma that is text as CSS's escape, \(fix)"
+    switch misreading.cause {
+    case .nothing: return noSelector(of: keyword ?? word)
+    case .endSpace:
+      let rule: Wording =
+        "htmx takes the whitespace off the end of a selector, an escaped space too: write that space as CSS's escape, \\000020"
+      return written.map { "\(rule), \($0)" } ?? rule
+    case .word:
+      let each: Wording =
+        "\(split)and reads what follows one without \(code: keyword ?? ""): write \(code: keyword ?? "") before each selector, each of which then finds an element of its own, "
+      return written.map { "\(each)and a comma that is text as CSS's escape, \($0)" }
+        ?? "\(each)\(marks), and write a comma that is text as CSS's escape, \\00002c"
+    case .text:
+      let escapes: Wording =
+        "\(split)but at none between a \"<\" and a \"/>\", and then reads another than this: write what is text there as CSS's escapes, "
+      return written.map { "\(escapes)\($0)" }
+        ?? "\(escapes)\\00002c for a comma, \\00003c for a \"<\" and \\00002f for a \"/\", and \(marks)"
+    }
   }
 
   private func noSelector(of source: String) -> Wording {

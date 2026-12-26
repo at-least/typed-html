@@ -1550,15 +1550,19 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     stands in parentheses (`from:closest (form .x)`), one with an escaped comma too (`from:(.a\,b)`), and one space before
     it: where two stand there, htmx has read none.
     Refused too is a selector of `from:` or `root:` of which htmx reads another when it has it whole, as
-    `querySelectorAllExt` splits it at each comma, one of a string or a name too (27): `from:(.a\,)` and `from:(.a\, b)`,
-    `from:([title='a,body,b'])`, whose `body` is then the page's, and `from:closest (form,fieldset)`, of which it reads
-    `closest form` and any `fieldset`. The refusal gives the selector to write in its place (`rewrittenForHtmx`): a comma of
-    a string or a name as CSS's escape, `\00002c`, and the word before each selector, `from:(closest form,closest
-    fieldset)`. Taken is what the typed `.css` is refused for, a piece after a comma that begins with a word of htmx's,
-    `from:(form,closest b)`, in either order: `raw` is written in htmx's own language, in which that is a list of two of its
-    selectors and is read so, where `.css` says that the text is CSS. `target:`'s is not judged by this, as htmx gives it
-    whole to the browser's `matches`. `HtmxSelector.swift` holds the one rule of the pieces, for the lists of an attribute,
-    the typed `from:`, `raw` and the lint of its literal. A value
+    `querySelectorAllExt` splits it at each comma, one of a string or a name too (27): `from:(.a\,)` and `from:(.a\,
+    b)`, `from:([title='a,body,b'])`, whose `body` is then the page's, and `from:closest (form,fieldset)`, of which it
+    reads `closest form` and any `fieldset`; and one that ends in an escaped space, `from:(.a\ )`, as htmx trims it to
+    `.a\`. The typed `from:` refuses that space too, after each word. The refusal gives the selector to write in its
+    place (`htmxMisreading`): a comma of a string or a name and such a space as CSS's escapes, `\00002c` and `\000020`,
+    and the word before each selector that begins with none, `from:(closest form,closest fieldset)`. Between htmx's own
+    marks, `<` and `/>`, a comma splits nothing, so `from:(closest <a,[title='x,y']/>,<c/>)` is taken; a refused list
+    that holds them is told what to do and given no text, as the word before `<a,b/>` is no word before `a` and before
+    `b`. Taken is what the typed `.css` is refused for, a piece after a comma that begins with a word of htmx's,
+    `from:(form,closest b)`, in either order: `raw` is written in htmx's own language, in which that is a list of two of
+    its selectors and is read so, where `.css` says that the text is CSS. `target:`'s is not judged by this, as htmx
+    gives it whole to the browser's `matches`. `HtmxSelector.swift` holds the one rule of the pieces, for the lists of
+    an attribute, the typed `from:`, `raw` and the lint of its literal. A value
     is refused that htmx takes for another: none at all, a modifier's word (`delay:once`), and a time that is no number
     whole and htmx's unit, as `parseFloat` drops what follows it (`every 1h` is 1 ms). `every` needs one above zero, or it is
     an event's name to htmx and never fires. A time without a unit is ms, as htmx reads it. Refused too, after `every`,

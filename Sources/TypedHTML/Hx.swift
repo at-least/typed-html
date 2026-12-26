@@ -706,13 +706,19 @@ public enum HxSelector: Hashable, Sendable {
   private func checkPieces(into found: inout InitRefusals) {
     guard let selector = css, !holdsHtmxsMarks(selector.value) else { return }
     let (keyword, _) = parts
-    if keyword.isEmpty {
+    let isSplit = htmxPieces(selector.value).count > 1
+    if !isSplit && endsInAnEscapedSpace(selector.value) {
+      found.refuse(
+        subject, .argument(selector.value),
+        ##" in from: ends in an escaped space, which htmx takes off: write it as CSS's escape, as in .css(#".a\000020"#) for an element of the class "a ""##
+      )
+    } else if keyword.isEmpty {
       guard changesWhereHtmxSplitsIt(selector.value) else { return }
       found.refuse(
         subject, .argument(selector.value),
         " in from: is split by htmx at its commas, one in brackets or in a string too, and a piece of it is then read as another: give each selector an HxTrigger of its own, or, \(anEscapedComma)"
       )
-    } else if htmxPieces(selector.value).count > 1 {
+    } else if isSplit {
       found.refuse(
         subject, .argument(selector.value),
         " in from: is split by htmx at its commas, one in brackets or in a string too, and what follows one is read without \(code: String(keyword.dropLast())): name the elements by a class, or, \(anEscapedComma)"

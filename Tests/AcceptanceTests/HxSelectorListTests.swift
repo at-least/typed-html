@@ -198,6 +198,20 @@ func aCommaOfATriggersSourceAfterAKeywordIsRefused(
     ])
 }
 
+/// htmx trims the selector after its word too, and of `.a\\ ` asks for `.a\\`, which is no CSS.
+@Test(
+  arguments: [
+    (HxSelector.css(#".a\ "#), "css"), (.closest(#".a\ "#), "closest"), (.find(#".a\ "#), "find"),
+    (.next(#".a\ "#), "next"), (.previous(#".a\ "#), "previous"),
+  ])
+func anEscapedSpaceAtTheEndOfATriggersSourceIsRefused(selector: HxSelector, name: String) {
+  #expect(
+    refusals(from: selector) == [
+      ##"Pages/Jobs.swift:42: div: HxSelector.\##(name)(".a\\ ") in from: ends in an escaped space, which htmx takes off: write it as CSS's escape, as in .css(#".a\000020"#) for an element of the class "a ""##
+    ])
+  #expect(refusals(from: .closest(#".a\000020"#)) == [])
+}
+
 /// htmx joins the pieces that begin with no word of its own by commas again.
 @Test(arguments: [
   "th,td", "form, .field", "[title='a,b']", "[title='a,this b']", "[title='a,inherit b']",

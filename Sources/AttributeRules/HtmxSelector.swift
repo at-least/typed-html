@@ -14,14 +14,15 @@ package func isOneItem(_ item: String, isLast: Bool) -> Bool {
 }
 
 /// The places of the pieces that querySelectorAllExt splits `scalars` into: at each comma that has as many "<" as "/>"
-/// before it, those in a string too. `isMarkOpen`: at the end they are not as many, and what follows is of the last piece.
+/// before it, those in a string too, but for the places of `text`, which are passed over. `isMarkOpen`: at the end they are
+/// not as many, and what follows is of the last piece.
 private func splitByHtmx(
-  _ scalars: [Unicode.Scalar]
+  _ scalars: [Unicode.Scalar], passingOver text: [Bool]? = nil
 ) -> (pieces: [Range<Int>], isMarkOpen: Bool) {
   var pieces: [Range<Int>] = []
   var start = 0
   var marks = 0
-  for index in scalars.indices {
+  for index in scalars.indices where text?[index] != true {
     if scalars[index] == "," && marks == 0 {
       pieces.append(start..<index)
       start = index + 1
@@ -123,57 +124,139 @@ package func htmxPieces(_ selector: String) -> [(text: String, isChanged: Bool)]
   return splitByHtmx(scalars).pieces.map { piece(scalars, isQuoted, $0) }
 }
 
-/// The selector of a `from:` or a `root:` in htmx's own words, written so that htmx reads each of its selectors as it stands
-/// (decision 58); nil where it does. `keyword`: the word before its parentheses, which htmx reads for the first piece alone.
-package func rewrittenForHtmx(_ list: String, after keyword: String?) -> String? {
-  guard list.utf8.contains(UInt8(ascii: ",")) else { return nil }
-  let global = "global "
-  let read = String(list.unicodeScalars.drop(while: isHtmxSpace))
-  if keyword == nil, read.utf8.starts(with: global.utf8) {
-    let rest = String(read.unicodeScalars.dropFirst(global.utf8.count))
-    return rewrittenForHtmx(rest, after: nil).map { global + $0 }
+/// What `htmxMisreading(of:after:)` finds.
+package struct HtmxMisreading: Sendable {
+  package enum Cause: Sendable {
+    /// No selector stands in the parentheses after a word of htmx's.
+    case nothing
+    /// Only whitespace at a selector's end is lost, an escaped one.
+    case endSpace
+    /// The word before the parentheses is read for the first piece alone.
+    case word
+    /// A comma or a mark of a string or a name.
+    case text
   }
-  let scalars = Array(list.unicodeScalars)
-  let isQuoted = quotedPlaces(scalars)
-  let pieces = htmxPieces(list)
-  let commas = scalars.indices.filter { scalars[$0] == "," && !isQuoted[$0] }
-  let selectors = zip([0] + commas.map { $0 + 1 }, commas + [scalars.count])
-    .map { piece(scalars, isQuoted, $0..<$1).text }
-  let isChanged = pieces.contains(where: \.isChanged)
-  if let keyword {
-    guard isChanged || pieces.count > 1 else { return nil }
-    return selectors.filter { !$0.isEmpty }.map { "\(keyword) \(escapedForHtmx($0))" }
-      .joined(separator: ",")
-  }
-  // What is no word of htmx's it joins by commas again, those of a string or a name too.
-  let words = { (texts: [String]) -> [ByteText] in
-    texts.filter(isOfHtmxsWords).map { ByteText($0) }
-  }
-  guard isChanged || words(pieces.map(\.text)) != words(selectors) else { return nil }
-  let written = escapedForHtmx(list)
-  // A "<" outside a string is no CSS, and no escape makes it that.
-  return written.hasBytes(of: list) ? nil : written
+
+  package let cause: Cause
+  /// The selector to write in the parentheses, without a word before them. Nil where htmx's own marks stand in it, as they
+  /// may hold commas of its list.
+  package let written: String?
 }
 
-/// `selector` with CSS's escape for what htmx reads in a string or a name: a comma, a mark, and an escaped whitespace, which
-/// it takes off an end.
-private func escapedForHtmx(_ selector: String) -> String {
+/// How querySelectorAllExt reads the selector of a `from:` or a `root:` in htmx's own words otherwise than it is written
+/// (decision 58); nil where it does not. `keyword`: the word before its parentheses, which is written for all in them.
+package func htmxMisreading(of list: String, after keyword: String?) -> HtmxMisreading? {
+  let global = "global "
+  let read = trimmedByHtmx(list)
+  if keyword == nil, read.utf8.starts(with: global.utf8) {
+    let rest = String(list.unicodeScalars.drop(while: isHtmxSpace).dropFirst(global.utf8.count))
+    return htmxMisreading(of: rest, after: nil).map {
+      HtmxMisreading(cause: $0.cause, written: $0.written.map { global + $0 })
+    }
+  }
+  if isReadAsWritten(list, after: keyword) { return nil }
+  if keyword != nil && writtenSelectors(list).allSatisfy(\.isEmpty) {
+    return HtmxMisreading(cause: .nothing, written: nil)
+  }
+  let spaced = escapedForHtmx(list, endSpaceAlone: true)
+  let isEndSpace = isReadAsWritten(spaced, after: keyword)
+  let cause: HtmxMisreading.Cause = isEndSpace ? .endSpace : keyword == nil ? .text : .word
+  if holdsHtmxsMarks(list) { return HtmxMisreading(cause: cause, written: nil) }
+  let escaped = isEndSpace ? spaced : escapedForHtmx(list, endSpaceAlone: false)
+  guard let keyword else { return HtmxMisreading(cause: cause, written: escaped) }
+  let selectors = writtenSelectors(escaped).filter { !$0.isEmpty }
+    .map { isOfHtmxsWords($0) ? $0 : "\(keyword) \($0)" }
+  return HtmxMisreading(cause: cause, written: selectors.joined(separator: ","))
+}
+
+private func trimmedByHtmx(_ text: String) -> String {
+  let scalars = text.unicodeScalars.drop(while: isHtmxSpace)
+  let end = scalars.lastIndex { !isHtmxSpace($0) }
+  return end.map { String(scalars[...$0]) } ?? ""
+}
+
+/// Whether htmx takes a space after a "\" off the end of the selector, and leaves the "\".
+package func endsInAnEscapedSpace(_ selector: String) -> Bool {
+  !trimmed(selector).hasBytes(of: trimmedByHtmx(selector))
+}
+
+/// Whether htmx takes the same words of its own and the same CSS out of the list as stand in it. What is no word it joins by
+/// commas again.
+private func isReadAsWritten(_ list: String, after keyword: String?) -> Bool {
+  func reading(_ pieces: [String]) -> [[ByteText]] {
+    let css = pieces.filter { !isOfHtmxsWords($0) }.joined(separator: ",")
+    return [pieces.filter(isOfHtmxsWords), writtenSelectors(css)].map { $0.map { ByteText($0) } }
+  }
+  func pieces(_ text: String) -> [String] {
+    let pieces = htmxPieces(text).map(\.text)
+    // It drops an empty last one.
+    return pieces.last == "" ? pieces.dropLast() : pieces
+  }
+  let read = trimmedByHtmx(list)
+  guard let keyword else { return reading(pieces(read)) == reading(writtenSelectors(list)) }
+  // Nothing at all is the word alone, which the trigger's parser judges.
+  return read.isEmpty
+    || reading(pieces("\(keyword) \(read)")) == [[ByteText("\(keyword) \(trimmed(list))")], []]
+}
+
+/// The selectors that `list` is written to hold: htmx's reading, were it to know CSS's strings and escapes.
+private func writtenSelectors(_ list: String) -> [String] {
+  let scalars = Array(list.unicodeScalars)
+  let pieces = splitByHtmx(scalars, passingOver: quotedPlaces(scalars)).pieces.map { range in
+    var text = ""
+    text.unicodeScalars.append(contentsOf: scalars[range])
+    let piece = trimmed(text)
+    let isMarked = piece.utf8.count > 2 && piece.utf8.first == UInt8(ascii: "<")
+    return isMarked && piece.hasSuffix("/>")
+      ? String(piece.unicodeScalars.dropFirst().dropLast(2)) : piece
+  }
+  return pieces.last == "" ? pieces.dropLast() : pieces
+}
+
+/// Without the whitespace at its ends, but one after a "\".
+private func trimmed(_ text: String) -> String {
+  var kept = trimmedByHtmx(text)
+  let isEscaped = kept.utf8.reversed().prefix { $0 == UInt8(ascii: "\\") }.count % 2 == 1
+  if isEscaped {
+    let rest = text.unicodeScalars.drop(while: isHtmxSpace).dropFirst(kept.unicodeScalars.count)
+    kept.unicodeScalars.append(contentsOf: rest.prefix(1))
+  }
+  return kept
+}
+
+/// `selector` with CSS's escape for what htmx reads in a string or a name: an escaped whitespace, which it takes off an end,
+/// and, but for `endSpaceAlone`, a comma and a mark. A line break after a "\" in a string, which stands for nothing in CSS,
+/// is left out with it.
+private func escapedForHtmx(_ selector: String, endSpaceAlone: Bool) -> String {
   let scalars = Array(selector.unicodeScalars)
   let isQuoted = quotedPlaces(scalars)
   var written = String.UnicodeScalarView()
   var isEscaped = false
+  // Of an escape by its number that `written` ends in, whose end the next whitespace would be: CSS takes one so.
+  var escapeDigits = 0
   for (index, scalar) in scalars.enumerated() {
     let next = index + 1 < scalars.count ? scalars[index + 1] : nil
+    let isLineBreak = ["\n", "\r", "\u{C}"].contains(scalar)
     let isReadByHtmx =
-      scalar == "," || scalar == "<" || scalar == "/" && next == ">"
-      || isEscaped && isHtmxSpace(scalar)
-    if isQuoted[index] && isReadByHtmx {
+      isEscaped && isHtmxSpace(scalar)
+      || !endSpaceAlone && (scalar == "," || scalar == "<" || scalar == "/" && next == ">")
+    if isEscaped && isLineBreak && isQuoted[index - 1] {
+      written.removeLast()
+      if escapeDigits > 0 { written.append(" ") }
+      escapeDigits = 0
+    } else if isQuoted[index] && isReadByHtmx {
       if isEscaped { written.removeLast() }
       written.append(contentsOf: cssEscape(scalar).unicodeScalars)
-      // CSS takes one whitespace after an escape for its end.
       if next.map(isHtmxSpace) == true { written.append(" ") }
+      escapeDigits = 6
     } else {
       written.append(scalar)
+      let isDigit = scalar.properties.isASCIIHexDigit
+      if isDigit && (isEscaped || 1...5 ~= escapeDigits) {
+        escapeDigits = isEscaped ? 1 : escapeDigits + 1
+      } else if scalar != "\\" {
+        escapeDigits = 0
+      }
     }
     isEscaped = !isEscaped && scalar == "\\"
   }
