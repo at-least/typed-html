@@ -490,7 +490,7 @@ public struct CSSSelector: Hashable, Sendable, ExpressibleByStringInterpolation 
       .quoted(value),
       ": give the selector, as in \"tr\"")
     found.require(
-      !holdsHtmxsMarks, "CSSSelector", .quoted(value),
+      !holdsHtmxsMarks(value), "CSSSelector", .quoted(value),
       ": give the CSS alone, as in \"form,fieldset\": the \"<\" before a selector and the \"/>\" after it are htmx's marks, which are written for you where the selector needs them"
     )
   }
@@ -588,7 +588,7 @@ private func written(
   var kept: [HxSelector] = []
   for (index, item) in list.enumerated() {
     var isKept = isRead(item, isLast: index == list.count - 1, into: &found)
-    if let selector = item.css, holdsInherit(selector.value), !selector.holdsHtmxsMarks {
+    if let selector = item.css, holdsInherit(selector.value), !holdsHtmxsMarks(selector.value) {
       isKept = false
       found.refuse(
         item.subject, .argument(selector.value),
@@ -604,7 +604,8 @@ private func written(
 /// or takes it together with the one after it, too.
 private func isRead(_ item: HxSelector, isLast: Bool, into found: inout InitRefusals) -> Bool {
   let isRead = item.check(in: .attribute, into: &found)
-  guard let selector = item.css, !selector.holdsHtmxsMarks, !isOneItem(item.text, isLast: isLast)
+  guard let selector = item.css, !holdsHtmxsMarks(selector.value),
+    !isOneItem(item.text, isLast: isLast)
   else { return isRead }
   found.refuse(item.subject, .argument(selector.value), marksInAnHxSelector)
   return false
@@ -686,7 +687,7 @@ public enum HxSelector: Hashable, Sendable {
       selector.check(into: &found)
     case .css(let selector):
       selector.check(into: &found)
-      if !selector.holdsHtmxsMarks, let refusal = selector.keywordRefusal(in: place) {
+      if !holdsHtmxsMarks(selector.value), let refusal = selector.keywordRefusal(in: place) {
         found.refuse(subject, .argument(selector.value), refusal)
       }
     case .this, .nextSibling, .previousSibling, .inherit: break
@@ -703,15 +704,15 @@ public enum HxSelector: Hashable, Sendable {
 
   /// In a trigger's `from:`, where no mark holds a comma from splitting it.
   private func checkPieces(into found: inout InitRefusals) {
-    guard let selector = css, !selector.holdsHtmxsMarks else { return }
+    guard let selector = css, !holdsHtmxsMarks(selector.value) else { return }
     let (keyword, _) = parts
     if keyword.isEmpty {
-      guard selector.changesWhereHtmxSplitsIt else { return }
+      guard changesWhereHtmxSplitsIt(selector.value) else { return }
       found.refuse(
         subject, .argument(selector.value),
         " in from: is split by htmx at its commas, one in brackets or in a string too, and a piece of it is then read as another: give each selector an HxTrigger of its own, or, \(anEscapedComma)"
       )
-    } else if selector.htmxPieces.count > 1 {
+    } else if htmxPieces(selector.value).count > 1 {
       found.refuse(
         subject, .argument(selector.value),
         " in from: is split by htmx at its commas, one in brackets or in a string too, and what follows one is read without \(code: String(keyword.dropLast())): name the elements by a class, or, \(anEscapedComma)"
@@ -914,13 +915,15 @@ public struct HxTrigger: Sendable {
         "HxTrigger from: .this is to htmx an element named this, and the trigger never fires: \(leaveFromOut)"
       )
       selector.check(in: .triggerSource, into: &found)
-      if let written = selector.parts.selector, selector.css?.holdsHtmxsMarks != true {
+      if let written = selector.parts.selector,
+        selector.css.map({ holdsHtmxsMarks($0.value) }) != true
+      {
         checkModifier(written, into: &found)
       }
     }
     if let target {
       target.check(into: &found)
-      if !target.holdsHtmxsMarks { checkModifier(target.value, into: &found) }
+      if !holdsHtmxsMarks(target.value) { checkModifier(target.value, into: &found) }
     }
     var words = [event.name + (filterText.map { "[" + $0 + "]" } ?? "")]
     if once { words.append("once") }
@@ -1327,10 +1330,6 @@ public enum HxSyncStrategy: String, Sendable {
   case queueFirst = "queue first"
   case queueLast = "queue last"
   case queueAll = "queue all"
-}
-
-func htmxWords(_ text: String) -> [String] {
-  text.unicodeScalars.split(whereSeparator: isHtmxSpace).map { String($0) }
 }
 
 /// Nil when refused (decision 53): the modifier is left out, as the time written would not be the one given.

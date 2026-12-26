@@ -225,7 +225,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     What else htmx splits, as its code has it (`dist/htmx.js`), is written so that it reads what was given, or is
     refused with its fix, and then written as 53 says.
 
-    **A selector** (`Sources/TypedHTML/HxSelectorText.swift`) is split by `querySelectorAllExt` at each comma, one in
+    **A selector** (`Sources/AttributeRules/HtmxSelector.swift`) is split by `querySelectorAllExt` at each comma, one in
     CSS's brackets or strings too, before it looks for a keyword in each piece: `closest :is(form,fieldset)` is `closest
     :is(form`, which throws, and `fieldset)`. It is split at none between a `<` and a `/>`, which htmx takes off. So the
     page gives the CSS alone, and one that holds a comma is written between the two marks wherever htmx splits it, but
@@ -243,7 +243,7 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     itself at the end (`.a\,`), as htmx drops the empty piece after it. `form, body` is refused there too, where the
     word is the same element, as one rule holds for all.
 
-    A `.css` that starts with a word of htmx's (`htmxKeywords`) is refused with the case that says it, and so is a
+    A `.css` that starts with a word of htmx's (`HtmxKeyword`) is refused with the case that says it, and so is a
     selector of a swap's `scroll:` and `show:` and of `.bySelector`, where htmx looks for its words too. Taken are
     `body`, the same element to htmx and to CSS, and `unset`, by which a page drops an ancestor's (hx-select.html).
     `window` in `scroll:` moves the element swapped in, not the window, which `show:` alone does, so `HxShow` has the
