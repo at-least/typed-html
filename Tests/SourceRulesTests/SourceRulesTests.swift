@@ -106,6 +106,26 @@ func theLibraryBreaksNoSourceRule(target: String, allowedImports: Set<String>) t
   #expect(withoutOne.subtracting(taken.intersection(refusing)) == [], "no longer one: delete it")
 }
 
+/// Decision 68: without an `init?(rawValue:)` of its own an enum has the compiler's, which compares by one Unicode form.
+@Test func eachPublicEnumOfKeywordsIsMadeOfATextByItsBytes() throws {
+  let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+    .deletingLastPathComponent().deletingLastPathComponent().appending(path: "Sources/TypedHTML")
+  var read = 0
+  for file in try FileManager.default.contentsOfDirectory(atPath: sources.path)
+  where file.hasSuffix(".swift") {
+    let text = try String(contentsOf: sources.appending(path: file), encoding: .utf8)
+    for declared in text.matches(of: /\npublic enum (\w+): String\b(?s:.*?)\n}/) {
+      read += 1
+      #expect(
+        declared.0.contains(
+          /public init\?\(rawValue: String\) {\n +guard let \w+(: Self)? = keyword\(/),
+        "Sources/TypedHTML/\(file): \(declared.1) is made of a text by the compiler's init?(rawValue:): declare it CaseIterable and give it the init of HxSwapStyle in Hx.swift"
+      )
+    }
+  }
+  #expect(read > 7, "the enums are declared otherwise now: write how in the match above")
+}
+
 /// Each type declared at the file's top with a `check(…into:)` of its own or a stored `refused`.
 private func typesWithRefusals(in tokens: [Token]) -> Set<String> {
   var found: Set<String> = []

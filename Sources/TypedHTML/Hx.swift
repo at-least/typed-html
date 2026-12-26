@@ -791,7 +791,7 @@ private func isRead(
 }
 
 /// `none` is `noSwap` (decision 26).
-public enum HxSwapStyle: String, Sendable {
+public enum HxSwapStyle: String, CaseIterable, Sendable {
   case innerHTML
   case outerHTML
   case textContent
@@ -801,6 +801,12 @@ public enum HxSwapStyle: String, Sendable {
   case afterend
   case delete
   case noSwap = "none"
+
+  /// Decision 68.
+  public init?(rawValue: String) {
+    guard let found = keyword(rawValue, among: Self.allCases) else { return nil }
+    self = found
+  }
 }
 
 /// Sets how far an element is scrolled: the one swapped in, or the one that the selector finds.
@@ -1081,11 +1087,17 @@ public enum HxTriggerSource: Sendable {
 }
 
 /// `none` is `noQueue` (decision 26).
-public enum HxQueue: String, Sendable {
+public enum HxQueue: String, CaseIterable, Sendable {
   case first
   case last
   case all
   case noQueue = "none"
+
+  /// Decision 68.
+  public init?(rawValue: String) {
+    guard let found = keyword(rawValue, among: Self.allCases) else { return nil }
+    self = found
+  }
 }
 
 /// A refused URL is written as `false`, no push: htmx would hand `about:invalid` to `history.pushState`, which throws for a URL of
@@ -1323,7 +1335,7 @@ public struct HxSync: Sendable {
   }
 }
 
-public enum HxSyncStrategy: String, Sendable {
+public enum HxSyncStrategy: String, CaseIterable, Sendable {
   case drop
   case abort
   case replace
@@ -1331,6 +1343,12 @@ public enum HxSyncStrategy: String, Sendable {
   case queueFirst = "queue first"
   case queueLast = "queue last"
   case queueAll = "queue all"
+
+  /// Decision 68.
+  public init?(rawValue: String) {
+    guard let found = keyword(rawValue, among: Self.allCases) else { return nil }
+    self = found
+  }
 }
 
 /// Nil when refused (decision 53): the modifier is left out, as the time written would not be the one given.

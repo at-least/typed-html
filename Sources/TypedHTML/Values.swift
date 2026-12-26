@@ -670,7 +670,7 @@ public enum Alt: Hashable, Sendable {
   }
 }
 
-/// Decision 68: the one of `keywords` that `text` names, by its bytes. `init?(rawValue:)` of each generated enum of
+/// Decision 68: the one of `keywords` that `text` names, by its bytes. `init?(rawValue:)` of each public enum of
 /// keywords is this, as a page may make one from its data.
 func keyword<Keyword: RawRepresentable<String>>(
   _ text: String, among keywords: [Keyword]

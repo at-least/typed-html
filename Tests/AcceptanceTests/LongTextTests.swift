@@ -93,6 +93,24 @@ private let places: [Place] = [
     Input(
       type: InputType(rawValue: $0), value: $0, dir: Dir(rawValue: $0), role: Role(rawValue: $0))
   },
+  Place("the names of the enums of keywords that htmx reads") {
+    Div(
+      hx: Hx(
+        swap: HxSwapStyle(rawValue: $0).map { HxSwap($0) },
+        trigger: [HxTrigger(.click, queue: HxQueue(rawValue: $0))],
+        sync: HxSyncStrategy(rawValue: $0).map { HxSync(.this, strategy: $0) }),
+      children: [$0])
+  },
+  Place("the names of a StrokeLinecap, a StrokeLinejoin, an SVGAlignment and an SVGMeetOrSlice") {
+    SVG(
+      preserveAspectRatio: .align(
+        SVGAlignment(rawValue: $0) ?? .xMidYMid, SVGMeetOrSlice(rawValue: $0) ?? .meet),
+      children: [
+        Path(
+          d: $0, strokeLinecap: StrokeLinecap(rawValue: $0),
+          strokeLinejoin: StrokeLinejoin(rawValue: $0))
+      ])
+  },
   Place("a FormName") { Input(name: "\($0)") },
   Place("a FormName from an ID") { Input(name: FormName(ID(stringLiteral: "\($0)")), id: "\($0)") },
   Place("a LanguageTag") { Div(lang: "\($0)", children: []) },

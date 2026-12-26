@@ -42,18 +42,30 @@ public enum Paint: Hashable, Sendable {
   }
 }
 
-public enum StrokeLinecap: String, Sendable {
+public enum StrokeLinecap: String, CaseIterable, Sendable {
   case butt
   case round
   case square
+
+  /// Decision 68.
+  public init?(rawValue: String) {
+    guard let found = keyword(rawValue, among: Self.allCases) else { return nil }
+    self = found
+  }
 }
 
-public enum StrokeLinejoin: String, Sendable {
+public enum StrokeLinejoin: String, CaseIterable, Sendable {
   case miter
   case miterClip = "miter-clip"
   case round
   case bevel
   case arcs
+
+  /// Decision 68.
+  public init?(rawValue: String) {
+    guard let found = keyword(rawValue, among: Self.allCases) else { return nil }
+    self = found
+  }
 }
 
 public struct ViewBox: Hashable, Sendable {
@@ -119,15 +131,27 @@ public enum PreserveAspectRatio: Hashable, Sendable {
   }
 }
 
-public enum SVGAlignment: String, Hashable, Sendable {
+public enum SVGAlignment: String, CaseIterable, Hashable, Sendable {
   case xMinYMin, xMidYMin, xMaxYMin
   case xMinYMid, xMidYMid, xMaxYMid
   case xMinYMax, xMidYMax, xMaxYMax
+
+  /// Decision 68.
+  public init?(rawValue: String) {
+    guard let found = keyword(rawValue, among: Self.allCases) else { return nil }
+    self = found
+  }
 }
 
-public enum SVGMeetOrSlice: String, Hashable, Sendable {
+public enum SVGMeetOrSlice: String, CaseIterable, Hashable, Sendable {
   case meet
   case slice
+
+  /// Decision 68.
+  public init?(rawValue: String) {
+    guard let found = keyword(rawValue, among: Self.allCases) else { return nil }
+    self = found
+  }
 }
 
 /// `name` is `<element> <parameter>` (decision 32).
