@@ -345,7 +345,7 @@ private struct TriggerReader: ~Copyable {
       if let cut { return cut }
       guard word == "from", isBare,
         ["closest", "find", "next", "previous"].contains(source)
-      else { return misreadValue(source, of: word) }
+      else { return misreadList(source, of: word) ?? misreadValue(source, of: word) }
       guard let space = tokens.popFirst(), space.unicodeScalars.allSatisfy(isHtmxSpace) else {
         return
           "htmx reads a selector after from:\(code: source), the next trigger's text where none is written: \(selectorFix(source))"
@@ -373,12 +373,32 @@ private struct TriggerReader: ~Copyable {
       if selector.unicodeScalars.allSatisfy(isHtmxSpace) && siblings[source] == nil {
         return noSelector(of: source)
       }
-      return nil
+      return misreadList(selector, of: word, after: source)
     default:
       let value = take { isHtmxSpace($0) || $0 == "," }
       if times.contains(word) && isBareNumber(value) { previous = .bareNumber(of: word) }
       return misreadValue(value, of: word)
     }
+  }
+
+  /// What querySelectorAllExt makes of a selector that was read whole. `target:`'s it does not get, but the browser's
+  /// `matches`. `keyword`: the word of htmx's before the selector's parentheses.
+  private func misreadList(
+    _ selector: String, of word: String, after keyword: String? = nil
+  ) -> Wording? {
+    guard word != "target", let written = rewrittenForHtmx(selector, after: keyword) else {
+      return nil
+    }
+    let split: Wording =
+      "htmx splits the selector of \(code: word): at its commas, one of a string or a name too, "
+    let literal: Wording = "which a Swift literal holds between #\" and \"#"
+    let fix: Wording = "\(literal): \(code: word):(\(code: written))"
+    guard let keyword else {
+      return
+        "\(split)but at none between a \"<\" and a \"/>\", and then reads another than this: write what is text there as CSS's escapes, \(fix)"
+    }
+    return
+      "\(split)and reads what follows one without \(code: keyword): write \(code: keyword) before each selector, each of which then finds an element of its own, and a comma that is text as CSS's escape, \(fix)"
   }
 
   private func noSelector(of source: String) -> Wording {

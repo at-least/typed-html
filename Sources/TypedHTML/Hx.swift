@@ -983,7 +983,8 @@ public struct HxTrigger: Sendable {
   /// For what the parameters lack (`intersect`'s options); an event filter is `HxTrigger(_:filter:)` (decision 58). A
   /// literal as that filter is: htmx reads one in this text too, and runs it as script. Refused is a text that is no
   /// trigger, which would leave the element its default one, one that htmx reads past, into the trigger after it, one with
-  /// a filter that is blank, and one with a time that a browser does not wait.
+  /// a filter that is blank, one with a `from:` or a `root:` that htmx splits into another selector at a comma, and one
+  /// with a time that a browser does not wait.
   public static func raw(
     _ text: StaticString, fileID: StaticString = #fileID, line: UInt = #line
   ) -> HxTrigger {
@@ -1412,11 +1413,6 @@ private func forEachScalar(of id: String, _ body: (Unicode.Scalar, _ isEscaped: 
     let isName = scalar.value >= 0x80 || isCSSNameByte(UInt8(scalar.value))
     body(scalar, !isName || isDigit && firstPlaces.contains(index))
   }
-}
-
-private func cssEscape(_ scalar: Unicode.Scalar) -> String {
-  let digits = String(scalar.value, radix: 16)
-  return "\\" + String(repeating: "0", count: 6 - digits.count) + digits
 }
 
 private func isCSSNameByte(_ byte: UInt8) -> Bool {

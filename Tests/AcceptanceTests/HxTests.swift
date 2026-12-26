@@ -1416,7 +1416,16 @@ func swappingOutOfBandAnElementThatTheHxKeepsIsRefusedOnceAtTheCall(
     "click from:next (  )",
     "click from:tr:not(.a):not(.b) once", "click[/[^\\/]+/.test(x)]",
     #"click[/[\/]/.test(x)]"#, #"click from:.a\(b"#, #"click from:closest .a\(b once"#,
-    #"click from:(.a\(b c) once"#, #"click from:closest (.a\,b)"#, #"click from:tr:not(.a\)b)"#,
+    #"click from:(.a\(b c) once"#, #"click from:(.a\,b)"#, #"click from:tr:not(.a\)b)"#,
+    // htmx's own language, where a typed .css is CSS: each piece that begins with a word of htmx's is one it reads so.
+    "click from:(form,closest b)", "click from:(form, next, body)", "click from:(closest form,p)",
+    "intersect root:(.x,closest b)", "click from:(global closest a,closest b)",
+    "click from:(form,.x)", "click from:( form , .x ) once", "click from:([title='a,b'])",
+    "click from:([title='a<b, body, c'])", "click from:([title='a<b'], form)",
+    #"click from:([title='a\00002c\000020b'])"#, #"click from:(.a\00002c  b)"#,
+    "click from:closest ([title='a<b,c'])",
+    // Given whole to the browser's matches.
+    #"click target:(.a\,)"#, #"click target:(.a\, b)"#, "click target:([title='a, body, b'])",
     "click from:([title='a b'])", #"click from:[title="a(b"] once"#,
     #"click from:closest [title="a(b"]"#,
     "click from:next  delay:1s", "every 1.5s", "every 2m[a]", "every 500", "click delay:.5s",
@@ -1614,6 +1623,67 @@ func swappingOutOfBandAnElementThatTheHxKeepsIsRefusedOnceAtTheCall(
     let div = Div(hx: Hx(trigger: [.raw(text), HxTrigger(.keyup)]), children: [])
     #expect(missingRefusal(div, line: line, ending: rule) == nil)
     #expect(div.render().html == #"<div hx-trigger="keyup"></div>"#)
+  }
+}
+
+/// querySelectorAllExt splits the selector of from: and of root: at its commas: the fix is that selector written so that
+/// each piece is the one meant, and is taken itself.
+@Test func aRawTriggersSelectorThatHtmxSplitsIntoAnotherIsRefusedWithTheOneToWrite() {
+  let another = { (word: String) in
+    "htmx splits the selector of \(word): at its commas, one of a string or a name too, but at none between a \"<\" and a \"/>\", and then reads another than this: write what is text there as CSS's escapes, which a Swift literal holds between #\" and \"#: "
+  }
+  let without = { (word: String) in
+    "htmx splits the selector of from: at its commas, one of a string or a name too, and reads what follows one without \(word): write \(word) before each selector, each of which then finds an element of its own, and a comma that is text as CSS's escape, which a Swift literal holds between #\" and \"#: "
+  }
+  let texts: [(StaticString, String, StaticString)] = [
+    (#"click from:(.a\,)"#, another("from"), #"from:(.a\00002c)"#),
+    (#"click from:(.a\, b)"#, another("from"), #"from:(.a\00002c  b)"#),
+    (#"intersect root:(.a\,)"#, another("root"), #"root:(.a\00002c)"#),
+    (#"intersect root:(.a\, b) once"#, another("root"), #"root:(.a\00002c  b)"#),
+    ("click from:([title='a, b'])", another("from"), #"from:([title='a\00002c  b'])"#),
+    ("click from:([title='a,body,b'])", another("from"), #"from:([title='a\00002cbody\00002cb'])"#),
+    (#"click from:(.a\,closest b)"#, another("from"), #"from:(.a\00002cclosest b)"#),
+    ("click from:(closest [title='a,b'])", another("from"), #"from:(closest [title='a\00002cb'])"#),
+    ("click from:(p, next [title='a,b'])", another("from"), #"from:(p, next [title='a\00002cb'])"#),
+    (#"click from:(global next .a\,b)"#, another("from"), #"from:(global next .a\00002cb)"#),
+    (
+      "click from:([title='a<b'],closest c)", another("from"),
+      #"from:([title='a\00003cb'],closest c)"#
+    ),
+    (
+      "click from:([title='a/>b'],closest c)", another("from"),
+      #"from:([title='a\00002f>b'],closest c)"#
+    ),
+    (#"click from:(.a\ ,b)"#, another("from"), #"from:(.a\000020,b)"#),
+    (
+      "click from:closest (form,fieldset)", without("closest"),
+      "from:(closest form,closest fieldset)"
+    ),
+    ("click from:find (a, b) once", without("find"), "from:(find a,find b)"),
+    ("click from:next (a,closest b)", without("next"), "from:(next a,next closest b)"),
+    (
+      "click from:previous {a,[title='b,c']}", without("previous"),
+      #"from:(previous a,previous [title='b\00002cc'])"#
+    ),
+    (#"click from:closest (.a\,b)"#, without("closest"), #"from:(closest .a\00002cb)"#),
+    (#"click from:closest (.a\,)"#, without("closest"), #"from:(closest .a\00002c)"#),
+  ]
+  for (text, rule, written) in texts {
+    let line = #line + 1
+    let div = Div(hx: Hx(trigger: [.raw(text), HxTrigger(.keyup)]), children: [])
+    #expect(missingRefusal(div, line: line, ending: rule + written.description) == nil)
+    #expect(div.render().html == #"<div hx-trigger="keyup"></div>"#)
+  }
+  let fixes: [StaticString] = [
+    #"click from:(.a\00002c)"#, #"click from:([title='a\00002cbody\00002cb'])"#,
+    #"click from:(.a\00002cclosest b)"#, #"click from:(p, next [title='a\00002cb'])"#,
+    #"click from:(global next .a\00002cb)"#, #"click from:([title='a\00003cb'],closest c)"#,
+    #"click from:([title='a\00002f>b'],closest c)"#, #"click from:(.a\000020,b)"#,
+    "click from:(closest form,closest fieldset)", #"click from:(closest .a\00002c)"#,
+    #"click from:(previous a,previous [title='b\00002cc'])"#,
+  ]
+  for fix in fixes {
+    #expect(Div(hx: Hx(trigger: [.raw(fix)]), children: []).check() == [], "\(fix)")
   }
 }
 

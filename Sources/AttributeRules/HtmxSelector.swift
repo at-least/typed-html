@@ -123,6 +123,69 @@ package func htmxPieces(_ selector: String) -> [(text: String, isChanged: Bool)]
   return splitByHtmx(scalars).pieces.map { piece(scalars, isQuoted, $0) }
 }
 
+/// The selector of a `from:` or a `root:` in htmx's own words, written so that htmx reads each of its selectors as it stands
+/// (decision 58); nil where it does. `keyword`: the word before its parentheses, which htmx reads for the first piece alone.
+package func rewrittenForHtmx(_ list: String, after keyword: String?) -> String? {
+  guard list.utf8.contains(UInt8(ascii: ",")) else { return nil }
+  let global = "global "
+  let read = String(list.unicodeScalars.drop(while: isHtmxSpace))
+  if keyword == nil, read.utf8.starts(with: global.utf8) {
+    let rest = String(read.unicodeScalars.dropFirst(global.utf8.count))
+    return rewrittenForHtmx(rest, after: nil).map { global + $0 }
+  }
+  let scalars = Array(list.unicodeScalars)
+  let isQuoted = quotedPlaces(scalars)
+  let pieces = htmxPieces(list)
+  let commas = scalars.indices.filter { scalars[$0] == "," && !isQuoted[$0] }
+  let selectors = zip([0] + commas.map { $0 + 1 }, commas + [scalars.count])
+    .map { piece(scalars, isQuoted, $0..<$1).text }
+  let isChanged = pieces.contains(where: \.isChanged)
+  if let keyword {
+    guard isChanged || pieces.count > 1 else { return nil }
+    return selectors.filter { !$0.isEmpty }.map { "\(keyword) \(escapedForHtmx($0))" }
+      .joined(separator: ",")
+  }
+  // What is no word of htmx's it joins by commas again, those of a string or a name too.
+  let words = { (texts: [String]) -> [ByteText] in
+    texts.filter(isOfHtmxsWords).map { ByteText($0) }
+  }
+  guard isChanged || words(pieces.map(\.text)) != words(selectors) else { return nil }
+  let written = escapedForHtmx(list)
+  // A "<" outside a string is no CSS, and no escape makes it that.
+  return written.hasBytes(of: list) ? nil : written
+}
+
+/// `selector` with CSS's escape for what htmx reads in a string or a name: a comma, a mark, and an escaped whitespace, which
+/// it takes off an end.
+private func escapedForHtmx(_ selector: String) -> String {
+  let scalars = Array(selector.unicodeScalars)
+  let isQuoted = quotedPlaces(scalars)
+  var written = String.UnicodeScalarView()
+  var isEscaped = false
+  for (index, scalar) in scalars.enumerated() {
+    let next = index + 1 < scalars.count ? scalars[index + 1] : nil
+    let isReadByHtmx =
+      scalar == "," || scalar == "<" || scalar == "/" && next == ">"
+      || isEscaped && isHtmxSpace(scalar)
+    if isQuoted[index] && isReadByHtmx {
+      if isEscaped { written.removeLast() }
+      written.append(contentsOf: cssEscape(scalar).unicodeScalars)
+      // CSS takes one whitespace after an escape for its end.
+      if next.map(isHtmxSpace) == true { written.append(" ") }
+    } else {
+      written.append(scalar)
+    }
+    isEscaped = !isEscaped && scalar == "\\"
+  }
+  return String(written)
+}
+
+/// A "\" and six hexadecimal digits, after which only a whitespace is taken for the escape's.
+package func cssEscape(_ scalar: Unicode.Scalar) -> String {
+  let digits = String(scalar.value, radix: 16)
+  return "\\" + String(repeating: "0", count: 6 - digits.count) + digits
+}
+
 /// normalizeSelector's reading of the scalars at `range`.
 private func piece(
   _ scalars: [Unicode.Scalar], _ isQuoted: [Bool], _ range: Range<Int>
