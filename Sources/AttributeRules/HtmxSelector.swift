@@ -115,6 +115,13 @@ package func changesWhereHtmxSplitsIt(_ selector: String) -> Bool {
     || pieces.dropFirst().contains { isOfHtmxsWords($0.text) }
 }
 
+/// Whether htmx, splitting `list` unmarked, reads it otherwise than it stands (`changesWhereHtmxSplitsIt`) by the escaped
+/// whitespace at the end of a selector alone: with CSS's escape for that, it reads the list as it is written.
+package func splitsLosingEndSpaceAlone(_ list: String) -> Bool {
+  changesWhereHtmxSplitsIt(list)
+    && !changesWhereHtmxSplitsIt(escapedForHtmx(list, endSpaceAlone: true))
+}
+
 /// Unmarked, a word of htmx's and the selector after it too. `lost`: the escaped whitespace that htmx takes off an end of
 /// the piece or of the selector after its word. `isChanged`: htmx takes off what stands in one of CSS's strings,
 /// whitespace or marks at an end, or the whitespace after a comma of a name (`.a\, b`), which there says that `b` stands

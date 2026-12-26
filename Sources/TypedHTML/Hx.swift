@@ -715,6 +715,10 @@ public enum HxSelector: Hashable, Sendable {
       found.refuse(
         subject, .argument(selector.value),
         " in from:\(endSpaceOfAnHxSelector)")
+    } else if keyword.isEmpty && splitsLosingEndSpaceAlone(selector.value) {
+      found.refuse(
+        subject, .argument(selector.value),
+        " in from:\(endSpaceInAnHxSelectorsList)")
     } else if keyword.isEmpty {
       guard changesWhereHtmxSplitsIt(selector.value) else { return }
       found.refuse(

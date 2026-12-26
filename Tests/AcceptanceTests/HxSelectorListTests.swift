@@ -332,3 +332,22 @@ func aCommaOfATriggersSourceThatChangesNothingIsTaken(css: String) {
       ])
   }
 }
+
+/// Each comma of these is the list's own, and htmx loses the escaped space of one of its selectors alone.
+@Test(arguments: [#"p,.a\ "#, #".a\ ,p"#, #"p, .a\ , b"#, #".a\ ,"#])
+func anEscapedSpaceAtTheEndOfASelectorOfATriggersListIsRefusedInTheWordsOfTheSpace(css: String) {
+  #expect(
+    refusals(from: .css("\(css)")) == [
+      "Pages/Jobs.swift:42: div: HxSelector.css(\(css.debugDescription)) in from: lists a selector that ends in an escaped space, which htmx takes off: write it as CSS's escape, as in .css(#\".a\\000020\"#) for an element of the class \"a \""
+    ])
+  #expect(refusals(from: .css("\(css.replacing(#"\ "#, with: #"\000020"#))")) == [])
+}
+
+/// Where a comma is misread too, the escape of the space would leave the selector refused.
+@Test(arguments: [#"[title='a, b'],.c\ "#, #"form,closest b\ "#, #".a\, b,.c\ "#])
+func anEscapedSpaceBesideACommaThatHtmxMisreadsIsRefusedInTheWordsOfTheComma(css: String) {
+  #expect(
+    refusals(from: .css("\(css)")) == [
+      "Pages/Jobs.swift:42: div: HxSelector.css(\(css.debugDescription)) in from: is split by htmx at its commas, one in brackets or in a string too, and a piece of it is then read as another: give each selector an HxTrigger of its own, or, \(anEscapedComma)"
+    ])
+}

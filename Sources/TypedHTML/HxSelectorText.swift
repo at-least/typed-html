@@ -94,5 +94,8 @@ private func endSpace(_ example: Wording) -> Wording {
 }
 
 let endSpaceOfAnHxSelector = endSpace(##".css(#".a\000020"#)"##)
+/// Of a list, which need not end in the space itself.
+let endSpaceInAnHxSelectorsList: Wording =
+  ##" lists a selector that ends in an escaped space, which htmx takes off: write it as CSS's escape, as in .css(#".a\000020"#) for an element of the class "a ""##
 /// The example is the literal alone.
 let endSpaceOfACSSSelector = endSpace(##"#".a\000020"#"##)
