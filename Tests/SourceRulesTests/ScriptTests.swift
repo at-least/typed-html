@@ -146,6 +146,29 @@ func eachScriptSaysWhatTheCompilerRefusedOnEitherStream(stream: String) throws {
   #expect(same.said.contains(compilersWords), "it did not build: \(same.said)")
 }
 
+/// What the site printed is what says why it ended, so it stands above the message that points to it. The site is the
+/// stub under the name of the program that the build makes.
+@Test func oldestSwiftShowsWhatASiteThatFailsPrintedBeforeItsMessage() throws {
+  let scripts = try Scripts(
+    stub: """
+      case "$0 $*" in
+      */Site*) echo "the first line"; echo "the second line"; exit 3 ;;
+      *--version*) echo "Swift version 6.4.3 (swift-6.4.3-RELEASE)" ;;
+      *rev-parse*) echo 0123456789abcdef0123456789abcdef01234567 ;;
+      *--show-bin-path*) dirname "$STUB" ;;
+      *build*) echo "typedhtml-lint: 1 files" ;;
+      esac
+      """)
+  try FileManager.default.createSymbolicLink(
+    at: scripts.root.appending(path: "Site"),
+    withDestinationURL: packageRoot.appending(path: "Tests/testdata/stub/run"))
+  let (code, said) = try scripts.run("oldest-swift.sh", ["--any-swift"])
+  #expect(code == 1, "\(said)")
+  let printed = "\nthe first line\nthe second line\noldest-swift: the site was built with "
+  #expect(said.contains(printed), "the site's two lines do not stand before the message: \(said)")
+  #expect(said.hasSuffix(" but exited 3: mend what it printed above\n"), "\(said)")
+}
+
 /// A part of the large pages that no budget names is held to each-other's, a closure in it too, and a test is not: only
 /// the functions that build elements are measured. A budget for a function that the file lacks holds nothing.
 @Test(arguments: [
