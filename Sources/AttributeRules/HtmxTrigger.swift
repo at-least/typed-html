@@ -399,9 +399,8 @@ private struct TriggerReader: ~Copyable {
     }
     switch misreading.cause {
     case .nothing: return noSelector(of: keyword ?? word)
-    case .endSpace:
-      let rule: Wording =
-        "htmx takes the whitespace off the end of a selector, an escaped space too: write that space as CSS's escape, \\000020"
+    case .endSpace(let lost):
+      let rule = endSpaceRule(lost)
       return written.map { "\(rule), \($0)" } ?? rule
     case .word:
       let each: Wording =
@@ -414,6 +413,22 @@ private struct TriggerReader: ~Copyable {
       return written.map { "\(escapes)\($0)" }
         ?? "\(escapes)\\00002c for a comma, \\00003c for a \"<\" and \\00002f for a \"/\", and \(marks)"
     }
+  }
+
+  /// Names the escape of each whitespace that htmx takes off.
+  private func endSpaceRule(_ lost: [Unicode.Scalar]) -> Wording {
+    var escapes: [String] = []
+    for escape in lost.map(cssEscape) where !escapes.contains(escape) { escapes.append(escape) }
+    let start: Wording = "htmx takes the whitespace off the end of a selector, an escaped "
+    if escapes == [cssEscape(" ")] {
+      return "\(start)space too: write that space as CSS's escape, \(code: escapes[0])"
+    }
+    let last = escapes.popLast() ?? ""
+    if escapes.isEmpty {
+      return "\(start)one too: write that whitespace as CSS's escape, \(code: last)"
+    }
+    return
+      "\(start)one too: write each of those as CSS's escape, \(code: escapes.joined(separator: ", ")) and \(code: last)"
   }
 
   private func noSelector(of source: String) -> Wording {

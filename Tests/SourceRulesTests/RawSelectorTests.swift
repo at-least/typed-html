@@ -41,8 +41,18 @@ private func without(_ keyword: String) -> String {
     + "and reads what follows one without \(keyword): write \(keyword) before each selector, each of which then finds an element of its own, and a comma that is text as CSS's escape, "
 }
 
+private let endOfASelector = "htmx takes the whitespace off the end of a selector, "
+
 private let space =
-  "htmx takes the whitespace off the end of a selector, an escaped space too: write that space as CSS's escape, \\000020, "
+  endOfASelector + "an escaped space too: write that space as CSS's escape, \\000020, "
+
+private func whitespace(_ escape: String) -> String {
+  endOfASelector + "an escaped one too: write that whitespace as CSS's escape, \(escape), "
+}
+
+private func several(_ escapes: String) -> String {
+  endOfASelector + "an escaped one too: write each of those as CSS's escape, \(escapes), "
+}
 
 /// `written` is the whole trigger that the refusal has written in the given one's place, and `pieces` are the selectors that
 /// the given one means, each as it is given there.
@@ -141,6 +151,39 @@ private let space =
       #"click from:(closest a,closest .b\000020)"#, ["closest a", #"closest .b\ "#]
     ),
     ("click from:closest (a,)", without("closest"), "click from:(closest a)", ["closest a"]),
+    // htmx reads the first selector after the word whatever it begins with.
+    (
+      #"click from:closest (next .a\ )"#, space, #"click from:(closest next .a\000020)"#,
+      [#"closest next .a\ "#]
+    ),
+    (
+      "click from:closest (body, form)", without("closest"),
+      "click from:(closest body,closest form)", ["closest body", "closest form"]
+    ),
+    // A "\" before a CRLF is one line break to CSS.
+    (
+      "click from:([title='a, b\\\r\n c'])", text("from"), #"click from:([title='a\00002c  b c'])"#,
+      ["[title='a, b c']"]
+    ),
+    // An escaped "\" ends an escape by its number.
+    (
+      "click from:([title='a, b\\2c\\\\\\\nc'])", text("from"),
+      #"click from:([title='a\00002c  b\2c\\c'])"#, [#"[title='a, b\2c\\c']"#]
+    ),
+    // htmx takes off a "global " at the very start alone, and reads this one's second as CSS.
+    (
+      #"click from:(global  global .a\ )"#, space, #"click from:(global  global .a\000020)"#,
+      [#"global  global .a\ "#]
+    ),
+    ("click from:(.a\\\t)", whitespace(#"\000009"#), #"click from:(.a\000009)"#, [".a\\\t"]),
+    (
+      "click target:(.a\\\u{A0})", whitespace(#"\0000a0"#), #"click target:(.a\0000a0)"#,
+      [".a\\\u{A0}"]
+    ),
+    (
+      "click from:(.a\\\t,.b\\ ,.c\\\t)", several(#"\000009 and \000020"#),
+      #"click from:(.a\000009,.b\000020,.c\000009)"#, [".a\\\t", #".b\ "#, ".c\\\t"]
+    ),
   ] as [(StaticString, String, StaticString, [String])])
 func aRawSelectorThatHtmxReadsAsAnotherIsRefusedWithTheTriggerToWrite(
   given: StaticString, rule: String, written: StaticString, pieces: [String]
@@ -172,6 +215,31 @@ func aRawSelectorThatHtmxReadsAsAnotherIsRefusedWithTheTriggerToWrite(
     (
       "click from:next ( , )",
       "from:next has no selector: write one after it, or the sibling as from:nextElementSibling"
+    ),
+    (
+      #"click from:(<closest .a\ />, <c/>)"#,
+      endOfASelector + "an escaped space too: write that space as CSS's escape, \\000020"
+    ),
+    (
+      #"click from:(<find .a\ />, <c/>)"#,
+      endOfASelector + "an escaped space too: write that space as CSS's escape, \\000020"
+    ),
+    (
+      #"click from:(<next .a\ />, <c/>)"#,
+      endOfASelector + "an escaped space too: write that space as CSS's escape, \\000020"
+    ),
+    (
+      #"click from:(<previous .a\ />, <c/>)"#,
+      endOfASelector + "an escaped space too: write that space as CSS's escape, \\000020"
+    ),
+    (
+      "click from:(<.a/>,<.b/>,.c\\\t)",
+      endOfASelector + "an escaped one too: write that whitespace as CSS's escape, \\000009"
+    ),
+    (
+      "click from:(<.a/>,<.b/>,.c\\\t,.d\\ )",
+      endOfASelector
+        + "an escaped one too: write each of those as CSS's escape, \\000009 and \\000020"
     ),
   ] as [(StaticString, String)])
 func aRawSelectorWithNoTextToWriteInItsPlaceIsRefusedSayingWhatToDo(

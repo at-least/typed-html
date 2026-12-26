@@ -1561,9 +1561,14 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     `querySelectorAllExt` splits it at each comma, one of a string or a name too (27): `from:(.a\,)` and `from:(.a\,
     b)`, `from:([title='a,body,b'])`, whose `body` is then the page's, and `from:closest (form,fieldset)`, of which it
     reads `closest form` and any `fieldset`; and one that ends in an escaped space, `from:(.a\ )`, as htmx trims it to
-    `.a\`. The typed `from:` refuses that space too, after each word. The refusal gives the selector to write in its
-    place (`htmxMisreading`): a comma of a string or a name and such a space as CSS's escapes, `\00002c` and `\000020`,
-    and the word before each selector that begins with none, `from:(closest form,closest fieldset)`. Between htmx's own
+    `.a\`. It trims once more what follows `closest`, `find`, `next` and `previous` in a piece, after it has taken its
+    marks off, so `from:(<closest .a\ />, <c/>)` is refused too. The typed `from:` refuses that space too, after each word.
+    The refusal gives the selector to write in its place (`htmxMisreading`): a comma of a string or a name and such a
+    whitespace as CSS's escapes, `\00002c` and, of the whitespace that stands there, `\000020` or `\000009`, and the
+    word before the first selector, which htmx reads after it whatever that begins with (`from:(closest next
+    .a\000020)`), and before each later one that begins with no word of htmx's, `from:(closest form,closest fieldset)`.
+    htmx takes `global ` off the very start, again while the rest starts with it; after whitespace it is CSS to htmx and
+    is left as it stands. Between htmx's own
     marks, `<` and `/>`, a comma splits nothing, so `from:(closest <a,[title='x,y']/>,<c/>)` is taken; a refused list
     that holds them is told what to do and given no text, as the word before `<a,b/>` is no word before `a` and before
     `b`. Taken is what the typed `.css` is refused for, a piece after a comma that begins with a word of htmx's,
