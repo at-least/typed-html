@@ -366,3 +366,50 @@ func aLineBreakInAStringThatHtmxKeepsLeavesTheWordsOfTheSpace(lineBreak: String)
       "Pages/Jobs.swift:42: div: HxSelector.css(\(css.debugDescription)) in from: lists a selector that ends in an escaped space, which htmx takes off: write it as CSS's escape, as in .css(#\".a\\000020\"#) for an element of the class \"a \""
     ])
 }
+
+/// Another whitespace than a space after the "\" is named by its own escape, which htmx takes.
+@Test(arguments: [("\t", #"\000009"#), ("\u{A0}", #"\0000a0"#)])
+func anotherEscapedWhitespaceAtTheEndIsNamedByItsEscape(whitespace: String, escape: String) {
+  let css = ".a\\\(whitespace)"
+  let end =
+    " ends in an escaped whitespace, which htmx takes off: write that whitespace as CSS's escape, as in "
+  let listed =
+    " lists a selector that ends in an escaped whitespace, which htmx takes off: write that whitespace as CSS's escape, as in "
+  let want = { (subject: String, rest: String) in ["Pages/Jobs.swift:42: div: \(subject)\(rest)"] }
+  let literal = "#\".a\(escape)\"#"
+  let argument = "(\(css.debugDescription))"
+
+  #expect(
+    refusals(Hx(target: .css("\(css)"), fileID: place, line: 42))
+      == want("HxSelector.css\(argument)", "\(end).css(\(literal))"))
+  #expect(
+    refusals(Hx(include: [.closest("\(css)"), .css("p")], fileID: place, line: 42))
+      == want("HxSelector.closest\(argument)", "\(end).css(\(literal))"))
+  #expect(
+    refusals(Hx(swapOOB: .bySelector(.innerHTML, "\(css)"), fileID: place, line: 42))
+      == want("Hx swapOOB: .bySelector's selector \(css.debugDescription)", "\(end)\(literal)"))
+  #expect(
+    refusals(Hx(trigger: [HxTrigger(.click, target: "\(css)", fileID: place, line: 42)]))
+      == want("HxTrigger selector \"\(css)\"", "\(end)\(literal)"))
+  for (selector, name) in [
+    (HxSelector.css("\(css)"), "css"), (.closest("\(css)"), "closest"), (.find("\(css)"), "find"),
+    (.next("\(css)"), "next"), (.previous("\(css)"), "previous"),
+  ] {
+    #expect(
+      refusals(from: selector)
+        == want("HxSelector.\(name)\(argument)", " in from:\(end).css(\(literal))"))
+  }
+  for list in ["p,\(css)", "\(css),p", "\(css),"] {
+    #expect(
+      refusals(from: .css("\(list)"))
+        == want("HxSelector.css(\(list.debugDescription))", " in from:\(listed).css(\(literal))"))
+  }
+  let several = "\(css),.b\\ "
+  #expect(
+    refusals(from: .css("\(several)"))
+      == want(
+        "HxSelector.css(\(several.debugDescription))",
+        " in from: lists a selector that ends in an escaped whitespace, which htmx takes off: write each of those as CSS's escape, \(escape) and \\000020, as in .css(#\".a\(escape)\"#)"
+      ))
+  #expect(refusals(from: .css(".a\\000009,.b\\0000a0")) == [])
+}

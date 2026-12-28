@@ -243,13 +243,14 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     itself at the end (`.a\,`), as htmx drops the empty piece after it. `form, body` is refused there too, where the
     word is the same element, as one rule holds for all.
 
-    **An escaped space at a selector's end**, as in `.a\ ` for the class `a `, is refused where htmx trims the selector and
-    leaves the `\`, which is no CSS (`endsInAnEscapedSpace`), with `\000020` to write, which htmx neither trims nor splits
-    at: in `target:`, `indicator:`, `disabledElt:`, `include:` and `sync:`, after a word of htmx's too, in `.bySelector`, all
-    of which `normalizeSelector` trims, and in a trigger's `from:` and `target:`, which the trigger's parser trims. `scroll:`
-    and `show:` refuse each space, at which `hx-swap` is split. Taken is what keeps the space: `select:`, which htmx gives to
-    the browser as it is, and a selector with a comma in the attributes, as the two marks that are written around it come
-    off after the trimming.
+    **An escaped space at a selector's end**, as in `.a\ ` for the class `a `, is refused where htmx trims the selector
+    and leaves the `\`, which is no CSS (`escapedWhitespaceLostAtTheEnd`), with `\000020` to write, which htmx neither
+    trims nor splits at, and so for each other whitespace that htmx trims, with its own escape, `\000009` for a tab: in
+    `target:`, `indicator:`, `disabledElt:`, `include:` and `sync:`, after a word of htmx's too, in `.bySelector`, all
+    of which `normalizeSelector` trims, and in a trigger's `from:` and `target:`, which the trigger's parser trims.
+    `scroll:` and `show:` refuse each space, at which `hx-swap` is split. Taken is what keeps the space: `select:`,
+    which htmx gives to the browser as it is, and a selector with a comma in the attributes, as the two marks that are
+    written around it come off after the trimming.
 
     A `.css` that starts with a word of htmx's (`HtmxKeyword`) is refused with the case that says it, and so is a
     selector of a swap's `scroll:` and `show:` and of `.bySelector`, where htmx looks for its words too. Taken are

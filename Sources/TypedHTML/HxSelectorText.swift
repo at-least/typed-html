@@ -66,8 +66,10 @@ extension CSSSelector {
       found.refuse(subject, .escaped(value), marksInASwapsSelector)
     }
     // Of one between htmx's marks it takes the marks off after it has trimmed.
-    if found.list.count == refusedBefore, endsInAnEscapedSpace(markedForHtmx(value)) {
-      found.refuse(subject, .escaped(value), endSpaceOfACSSSelector)
+    if found.list.count == refusedBefore,
+      let lost = escapedWhitespaceLostAtTheEnd(of: markedForHtmx(value))
+    {
+      found.refuse(subject, .escaped(value), endSpaceOfACSSSelector(lost))
     }
   }
 
@@ -89,13 +91,36 @@ private let marksInASwapsSelector = marksInAString(
   ##"#"[title='a\00003cb']"# for the title "a<b" and #"[title='a\00002f>b']"# for the title "a/>b""##
 )
 
-private func endSpace(_ example: Wording) -> Wording {
-  " ends in an escaped space, which htmx takes off: write it as CSS's escape, as in \(example) for an element of the class \"a \""
+/// A space is told in the words that name a class of it, which no other whitespace of HTML's can be in. `example`: how
+/// the literal of CSS is written in the place.
+private func endSpace(_ lost: Unicode.Scalar, _ example: (Wording) -> Wording) -> Wording {
+  let literal: Wording = "#\".a\(code: cssEscape(lost))\"#"
+  if lost == " " {
+    return
+      " ends in an escaped space, which htmx takes off: write it as CSS's escape, as in \(example(literal)) for an element of the class \"a \""
+  }
+  return
+    " ends in an escaped whitespace, which htmx takes off: write that whitespace as CSS's escape, as in \(example(literal))"
 }
 
-let endSpaceOfAnHxSelector = endSpace(##".css(#".a\000020"#)"##)
-/// Of a list, which need not end in the space itself.
-let endSpaceInAnHxSelectorsList: Wording =
-  ##" lists a selector that ends in an escaped space, which htmx takes off: write it as CSS's escape, as in .css(#".a\000020"#) for an element of the class "a ""##
+func endSpaceOfAnHxSelector(_ lost: Unicode.Scalar) -> Wording {
+  endSpace(lost) { ".css(\($0))" }
+}
+
+/// Of a list, which need not end in the whitespace itself.
+func endSpaceInAnHxSelectorsList(_ lost: [Unicode.Scalar]) -> Wording {
+  let escapes = cssEscapes(of: lost)
+  if escapes == [cssEscape(" ")] {
+    return
+      ##" lists a selector that ends in an escaped space, which htmx takes off: write it as CSS's escape, as in .css(#".a\000020"#) for an element of the class "a ""##
+  }
+  let write: Wording =
+    escapes.count == 1 ? "write that whitespace as CSS's escape" : writeEachEscape(escapes)
+  return
+    " lists a selector that ends in an escaped whitespace, which htmx takes off: \(write), as in .css(#\".a\(code: escapes.first ?? "")\"#)"
+}
+
 /// The example is the literal alone.
-let endSpaceOfACSSSelector = endSpace(##"#".a\000020"#"##)
+func endSpaceOfACSSSelector(_ lost: Unicode.Scalar) -> Wording {
+  endSpace(lost) { $0 }
+}

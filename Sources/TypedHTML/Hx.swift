@@ -694,8 +694,10 @@ public enum HxSelector: Hashable, Sendable {
     }
     if place == .triggerSource {
       checkPieces(into: &found)
-    } else if let selector = css, found.list.count == refusedBefore, endsInAnEscapedSpace(text) {
-      found.refuse(subject, .argument(selector.value), endSpaceOfAnHxSelector)
+    } else if let selector = css, found.list.count == refusedBefore,
+      let lost = escapedWhitespaceLostAtTheEnd(of: text)
+    {
+      found.refuse(subject, .argument(selector.value), endSpaceOfAnHxSelector(lost))
     }
     let isRead = found.list.count == refusedBefore
     if case .css(let selector) = self, selector.namesOneID {
@@ -711,14 +713,14 @@ public enum HxSelector: Hashable, Sendable {
     guard let selector = css, !holdsHtmxsMarks(selector.value) else { return }
     let (keyword, _) = parts
     let isSplit = htmxPieces(selector.value).count > 1
-    if !isSplit && endsInAnEscapedSpace(selector.value) {
+    if !isSplit, let lost = escapedWhitespaceLostAtTheEnd(of: selector.value) {
       found.refuse(
         subject, .argument(selector.value),
-        " in from:\(endSpaceOfAnHxSelector)")
+        " in from:\(endSpaceOfAnHxSelector(lost))")
     } else if keyword.isEmpty && splitsLosingEndSpaceAlone(selector.value) {
       found.refuse(
         subject, .argument(selector.value),
-        " in from:\(endSpaceInAnHxSelectorsList)")
+        " in from:\(endSpaceInAnHxSelectorsList(htmxPieces(selector.value).flatMap(\.lost)))")
     } else if keyword.isEmpty {
       guard changesWhereHtmxSplitsIt(selector.value) else { return }
       found.refuse(
@@ -946,8 +948,10 @@ public struct HxTrigger: Sendable {
         let refusedBefore = found.list.count
         checkModifier(target.value, into: &found)
         // Its parser trims what stands in the parentheses, and gives it to the browser's `matches`.
-        if found.list.count == refusedBefore, endsInAnEscapedSpace(target.value) {
-          found.refuse("HxTrigger selector", .quoted(target.value), endSpaceOfACSSSelector)
+        if found.list.count == refusedBefore,
+          let lost = escapedWhitespaceLostAtTheEnd(of: target.value)
+        {
+          found.refuse("HxTrigger selector", .quoted(target.value), endSpaceOfACSSSelector(lost))
         }
       }
     }

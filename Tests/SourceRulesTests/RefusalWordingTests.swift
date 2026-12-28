@@ -108,6 +108,22 @@ private let heldElsewhere: [String: (file: String, test: String)] = [
       "Tests/AcceptanceTests/HxSelectorListTests.swift",
       "anEscapedSpaceAtTheEndOfASelectorOfATriggersListIsRefusedInTheWordsOfTheSpace"
     ),
+  // No selector of the page's ends in another escaped whitespace.
+  " ends in an escaped whitespace, which htmx takes off: write that whitespace as CSS's escape, as in …":
+    (
+      "Tests/AcceptanceTests/HxSelectorListTests.swift",
+      "anotherEscapedWhitespaceAtTheEndIsNamedByItsEscape"
+    ),
+  "write that whitespace as CSS's escape":
+    (
+      "Tests/AcceptanceTests/HxSelectorListTests.swift",
+      "anotherEscapedWhitespaceAtTheEndIsNamedByItsEscape"
+    ),
+  " lists a selector that ends in an escaped whitespace, which htmx takes off: …, as in .css(#\".a…\"#)":
+    (
+      "Tests/AcceptanceTests/HxSelectorListTests.swift",
+      "anotherEscapedWhitespaceAtTheEndIsNamedByItsEscape"
+    ),
   // No element of the page is swapped by an attribute of `attributes:`.
   " holds a comma, at which htmx splits what it finds the element of hx-swap-oob by, or whitespace, which it takes off its end: name the element in the attribute's value after the style, with CSS's escape, as in …":
     (

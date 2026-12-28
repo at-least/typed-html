@@ -200,11 +200,9 @@ private func misreading(of list: String, after keyword: String?) -> HtmxMisreadi
 
 /// The same of a selector that htmx trims and gives whole to the browser's `matches`, a trigger's `target:`.
 package func htmxMisreading(ofWhole selector: String) -> HtmxMisreading? {
-  guard endsInAnEscapedSpace(selector) else { return nil }
-  let kept = trimmedByHtmx(selector).unicodeScalars.count
-  let lost = selector.unicodeScalars.drop(while: isHtmxSpace).dropFirst(kept).prefix(1)
+  guard let lost = escapedWhitespaceLostAtTheEnd(of: selector) else { return nil }
   return HtmxMisreading(
-    cause: .endSpace(lost: Array(lost)),
+    cause: .endSpace(lost: [lost]),
     written: escapedForHtmx(selector, endSpaceAlone: true, keepsLineBreaks: false))
 }
 
@@ -214,9 +212,11 @@ private func trimmedByHtmx(_ text: String) -> String {
   return end.map { String(scalars[...$0]) } ?? ""
 }
 
-/// Whether htmx takes a space after a "\" off the end of the selector, and leaves the "\".
-package func endsInAnEscapedSpace(_ selector: String) -> Bool {
-  !trimmed(selector).hasBytes(of: trimmedByHtmx(selector))
+/// The whitespace after a "\" that htmx takes off the end of the selector, leaving the "\".
+package func escapedWhitespaceLostAtTheEnd(of selector: String) -> Unicode.Scalar? {
+  let kept = trimmedByHtmx(selector)
+  if trimmed(selector).hasBytes(of: kept) { return nil }
+  return selector.unicodeScalars.drop(while: isHtmxSpace).dropFirst(kept.unicodeScalars.count).first
 }
 
 /// Whether htmx takes the same words of its own and the same CSS out of the list as stand in it. What is no word it joins by
@@ -331,6 +331,19 @@ private func escapedForHtmx(
     isEscaped = !isEscaped && scalar == "\\"
   }
   return String(written)
+}
+
+/// Each escape of `lost` once, in its order.
+package func cssEscapes(of lost: [Unicode.Scalar]) -> [String] {
+  var escapes: [String] = []
+  for escape in lost.map(cssEscape) where !escapes.contains(escape) { escapes.append(escape) }
+  return escapes
+}
+
+/// What a refusal says to write where more than one whitespace is lost.
+package func writeEachEscape(_ escapes: [String]) -> Wording {
+  let all = escapes.dropLast().joined(separator: ", ")
+  return "write each of those as CSS's escape, \(code: all) and \(code: escapes.last ?? "")"
 }
 
 /// A "\" and six hexadecimal digits, after which only a whitespace is taken for the escape's.
