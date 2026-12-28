@@ -175,6 +175,11 @@ private func several(_ escapes: String) -> String {
       #"click from:(global  global .a\ )"#, space, #"click from:(global  global .a\000020)"#,
       [#"global  global .a\ "#]
     ),
+    // htmx takes "global " off again while the rest starts with it.
+    (
+      #"click from:(global global next .a\,b)"#, text("from"),
+      #"click from:(global global next .a\00002cb)"#, [#"global global next .a\,b"#]
+    ),
     ("click from:(.a\\\t)", whitespace(#"\000009"#), #"click from:(.a\000009)"#, [".a\\\t"]),
     (
       "click target:(.a\\\u{A0})", whitespace(#"\0000a0"#), #"click target:(.a\0000a0)"#,
@@ -267,6 +272,10 @@ func aRawSelectorThatHtmxReadsAsAnotherIsRefusedWithTheTriggerToWrite(
     ),
     (
       #"click from:(<previous .a\ />, <c/>)"#,
+      endOfASelector + "an escaped space too: write that space as CSS's escape, \\000020"
+    ),
+    (
+      #"click from:(global global <closest .a\ />, <c/>)"#,
       endOfASelector + "an escaped space too: write that space as CSS's escape, \\000020"
     ),
     (
