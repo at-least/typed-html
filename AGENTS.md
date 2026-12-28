@@ -51,6 +51,14 @@ written for agents.
 - A minimum system (`platforms`) is judged on macOS alone (decision 64): a build on Linux says nothing of one, nor of
   a name too new for it.
 
+## Versions
+
+- A version that refuses nothing new and breaks nothing gets a patch number, and any other a minor one.
+- New refusals are gathered into few minor versions: one that is on main waits there for others, unless somebody who
+  uses the library needs it at once. A package that is itself a kit for sites takes this library by `.upToNextMinor`,
+  as the lint judges the kit's sources inside a site's build, so each minor version costs it a version of its own before
+  its sites can have it.
+
 ## Commits
 
 - One change per commit: a decision, a fix, or one refusal with its fixture. Unrelated changes ready together are
