@@ -184,6 +184,43 @@ private func several(_ escapes: String) -> String {
       "click from:(.a\\\t,.b\\ ,.c\\\t)", several(#"\000009 and \000020"#),
       #"click from:(.a\000009,.b\000020,.c\000009)"#, [".a\\\t", #".b\ "#, ".c\\\t"]
     ),
+    (
+      "click from:([title='a\\\n,b'])", text("from"), #"click from:([title='a\00002cb'])"#,
+      ["[title='a,b']"]
+    ),
+    (
+      "click from:(.a\\ ,[title='b\\\n,c'])", text("from"),
+      #"click from:(.a\000020,[title='b\00002cc'])"#, [#".a\ "#, "[title='b,c']"]
+    ),
+    (
+      "click from:([title='a\\\r,b'])", text("from"), #"click from:([title='a\00002cb'])"#,
+      ["[title='a,b']"]
+    ),
+    (
+      "click from:(.a\\ ,[title='b\\\r,c'])", text("from"),
+      #"click from:(.a\000020,[title='b\00002cc'])"#, [#".a\ "#, "[title='b,c']"]
+    ),
+    (
+      "click from:([title='a\\\r\n,b'])", text("from"), #"click from:([title='a\00002cb'])"#,
+      ["[title='a,b']"]
+    ),
+    (
+      "click from:(.a\\ ,[title='b\\\r\n,c'])", text("from"),
+      #"click from:(.a\000020,[title='b\00002cc'])"#, [#".a\ "#, "[title='b,c']"]
+    ),
+    (
+      "click from:([title='a\\\u{C},b'])", text("from"), #"click from:([title='a\00002cb'])"#,
+      ["[title='a,b']"]
+    ),
+    (
+      "click from:(.a\\ ,[title='b\\\u{C},c'])", text("from"),
+      #"click from:(.a\000020,[title='b\00002cc'])"#, [#".a\ "#, "[title='b,c']"]
+    ),
+    // An escaped "\" escapes nothing after it: the space is the string's own, and the comma is what is misread.
+    (
+      #"click from:([title='a\\ ,b'])"#, text("from"), #"click from:([title='a\\ \00002cb'])"#,
+      [#"[title='a\\ ,b']"#]
+    ),
   ] as [(StaticString, String, StaticString, [String])])
 func aRawSelectorThatHtmxReadsAsAnotherIsRefusedWithTheTriggerToWrite(
   given: StaticString, rule: String, written: StaticString, pieces: [String]
@@ -241,9 +278,41 @@ func aRawSelectorThatHtmxReadsAsAnotherIsRefusedWithTheTriggerToWrite(
       endOfASelector
         + "an escaped one too: write each of those as CSS's escape, \\000009 and \\000020"
     ),
+    (
+      "click from:(<.a/>,<.b/>,[title='a\\\n,b'])",
+      text("from")
+        + "\\00002c for a comma, \\00003c for a \"<\" and \\00002f for a \"/\", and leave out htmx's marks, the \"<\" before a selector and the \"/>\" after it"
+    ),
+    (
+      "click from:(<.a/>,<.b/>,[title='a\\\r,b'])",
+      text("from")
+        + "\\00002c for a comma, \\00003c for a \"<\" and \\00002f for a \"/\", and leave out htmx's marks, the \"<\" before a selector and the \"/>\" after it"
+    ),
+    (
+      "click from:(<.a/>,<.b/>,[title='a\\\r\n,b'])",
+      text("from")
+        + "\\00002c for a comma, \\00003c for a \"<\" and \\00002f for a \"/\", and leave out htmx's marks, the \"<\" before a selector and the \"/>\" after it"
+    ),
+    (
+      "click from:(<.a/>,<.b/>,[title='a\\\u{C},b'])",
+      text("from")
+        + "\\00002c for a comma, \\00003c for a \"<\" and \\00002f for a \"/\", and leave out htmx's marks, the \"<\" before a selector and the \"/>\" after it"
+    ),
   ] as [(StaticString, String)])
 func aRawSelectorWithNoTextToWriteInItsPlaceIsRefusedSayingWhatToDo(
   given: StaticString, rule: String
 ) {
   #expect(refusals(given) == [refusal(given, rule)])
+}
+
+/// What the words of an escaped whitespace are chosen and named by. Not one after an escaped "\", which escapes nothing,
+/// nor a line break after a "\" in a string, which stands for nothing there.
+@Test(
+  arguments: [
+    (#".a\ "#, [" "]), (".a\\\t", ["\t"]), (#".a\\\ "#, [" "]), (#"[title='a\\ "#, []),
+    ("[title='a\\\\\t", []), ("[title='a\\\n,b']", []), ("[title='a\\\r,b']", []),
+    ("[title='a\\\r\n,b']", []), ("[title='a\\\u{C},b']", []), (".a\\ ,[title='b\\\n,c']", [" "]),
+  ] as [(String, [Unicode.Scalar])])
+func onlyAWhitespaceThatCSSReadsAsEscapedIsCountedAsLost(selector: String, lost: [Unicode.Scalar]) {
+  #expect(htmxPieces(selector).flatMap(\.lost) == lost)
 }

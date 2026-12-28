@@ -344,10 +344,25 @@ func anEscapedSpaceAtTheEndOfASelectorOfATriggersListIsRefusedInTheWordsOfTheSpa
 }
 
 /// Where a comma is misread too, the escape of the space would leave the selector refused.
-@Test(arguments: [#"[title='a, b'],.c\ "#, #"form,closest b\ "#, #".a\, b,.c\ "#])
+@Test(arguments: [
+  #"[title='a, b'],.c\ "#, #"form,closest b\ "#, #".a\, b,.c\ "#,
+  // A line break after a "\" in a string stands for nothing, and is no escaped whitespace.
+  "[title='a\\\n,b']", "[title='a\\\r,b']", "[title='a\\\r\n,b']", "[title='a\\\u{C},b']",
+  ".a\\ ,[title='b\\\n,c']", #"[title='a\\ ,b']"#,
+])
 func anEscapedSpaceBesideACommaThatHtmxMisreadsIsRefusedInTheWordsOfTheComma(css: String) {
   #expect(
     refusals(from: .css("\(css)")) == [
       "Pages/Jobs.swift:42: div: HxSelector.css(\(css.debugDescription)) in from: is split by htmx at its commas, one in brackets or in a string too, and a piece of it is then read as another: give each selector an HxTrigger of its own, or, \(anEscapedComma)"
+    ])
+}
+
+/// Such a line break that htmx does not misread is no fault beside an escaped space.
+@Test(arguments: ["\n", "\r", "\r\n", "\u{C}"])
+func aLineBreakInAStringThatHtmxKeepsLeavesTheWordsOfTheSpace(lineBreak: String) {
+  let css = ".a\\ ,[title='b\\\(lineBreak)c']"
+  #expect(
+    refusals(from: .css("\(css)")) == [
+      "Pages/Jobs.swift:42: div: HxSelector.css(\(css.debugDescription)) in from: lists a selector that ends in an escaped space, which htmx takes off: write it as CSS's escape, as in .css(#\".a\\000020\"#) for an element of the class \"a \""
     ])
 }

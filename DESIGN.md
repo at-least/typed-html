@@ -1564,7 +1564,9 @@ expression (interactive 393 elements, large 361, structured 322), a body decisio
     `.a\`. It trims once more what follows `closest`, `find`, `next` and `previous` in a piece, after it has taken its
     marks off, so `from:(<closest .a\ />, <c/>)` is refused too. The typed `from:` refuses that space too, after each word, and in the
     words of the space where a `.css` list loses it alone, as in `p,.a\ `: with a comma misread as well, the words are the
-    comma's.
+    comma's. An escaped whitespace is one that CSS reads so: not one after an escaped `\`, nor a line break after a `\`
+    in a string, which stands for nothing there, so where htmx takes such a line break off the piece before a comma, what
+    is told is the comma; no text given to write holds it.
     The refusal gives the selector to write in its place (`htmxMisreading`): a comma of a string or a name and such a
     whitespace as CSS's escapes, `\00002c` and, of the whitespace that stands there, `\000020` or `\000009`, and the
     word before the first selector, which htmx reads after it whatever that begins with (`from:(closest next

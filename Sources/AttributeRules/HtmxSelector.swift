@@ -119,11 +119,12 @@ package func changesWhereHtmxSplitsIt(_ selector: String) -> Bool {
 /// whitespace at the end of a selector alone: with CSS's escape for that, it reads the list as it is written.
 package func splitsLosingEndSpaceAlone(_ list: String) -> Bool {
   changesWhereHtmxSplitsIt(list)
-    && !changesWhereHtmxSplitsIt(escapedForHtmx(list, endSpaceAlone: true))
+    && !changesWhereHtmxSplitsIt(
+      escapedForHtmx(list, endSpaceAlone: true, keepsLineBreaks: true))
 }
 
-/// Unmarked, a word of htmx's and the selector after it too. `lost`: the escaped whitespace that htmx takes off an end of
-/// the piece or of the selector after its word. `isChanged`: htmx takes off what stands in one of CSS's strings,
+/// Unmarked, a word of htmx's and the selector after it too. `lost`: the whitespace, escaped as CSS reads it
+/// (`isEscapedWhitespace`), that htmx takes off an end of the piece or of the selector after its word. `isChanged`: htmx takes off what stands in one of CSS's strings,
 /// whitespace or marks at an end, or the whitespace after a comma of a name (`.a\, b`), which there says that `b` stands
 /// in `.a\,`; or it drops the piece, an empty last one, and with it the comma of the name before (`.a\,`, of which it
 /// asks for `.a\`).
@@ -179,14 +180,16 @@ private func misreading(of list: String, after keyword: String?) -> HtmxMisreadi
   if keyword != nil && writtenSelectors(list).allSatisfy(\.isEmpty) {
     return HtmxMisreading(cause: .nothing, written: nil)
   }
-  let spaced = escapedForHtmx(list, endSpaceAlone: true)
-  let isEndSpace = isReadAsWritten(spaced, after: keyword)
+  // A line break of a string that htmx takes off with a comma's piece is left standing, to be judged as it is given.
+  let isEndSpace = isReadAsWritten(
+    escapedForHtmx(list, endSpaceAlone: true, keepsLineBreaks: true), after: keyword)
   let asRead = keyword.map { "\($0) \(list)" } ?? list
   let cause: HtmxMisreading.Cause =
     isEndSpace
     ? .endSpace(lost: htmxPieces(asRead).flatMap(\.lost)) : keyword == nil ? .text : .word
   if holdsHtmxsMarks(list) { return HtmxMisreading(cause: cause, written: nil) }
-  let escaped = isEndSpace ? spaced : escapedForHtmx(list, endSpaceAlone: false)
+  // What is written holds none, as a Swift literal of one line does not.
+  let escaped = escapedForHtmx(list, endSpaceAlone: isEndSpace, keepsLineBreaks: false)
   guard let keyword else { return HtmxMisreading(cause: cause, written: escaped) }
   // htmx reads the word and the first selector as one piece, whatever that begins with. One of htmx's words after a
   // comma is read as its own, and stands without it.
@@ -201,7 +204,8 @@ package func htmxMisreading(ofWhole selector: String) -> HtmxMisreading? {
   let kept = trimmedByHtmx(selector).unicodeScalars.count
   let lost = selector.unicodeScalars.drop(while: isHtmxSpace).dropFirst(kept).prefix(1)
   return HtmxMisreading(
-    cause: .endSpace(lost: Array(lost)), written: escapedForHtmx(selector, endSpaceAlone: true))
+    cause: .endSpace(lost: Array(lost)),
+    written: escapedForHtmx(selector, endSpaceAlone: true, keepsLineBreaks: false))
 }
 
 private func trimmedByHtmx(_ text: String) -> String {
@@ -278,8 +282,10 @@ private func trimmed(_ text: String) -> String {
 
 /// `selector` with CSS's escape for what htmx reads in a string or a name: an escaped whitespace, which it takes off an end,
 /// and, but for `endSpaceAlone`, a comma and a mark. A line break after a "\" in a string, which stands for nothing in CSS,
-/// is left out with it.
-private func escapedForHtmx(_ selector: String, endSpaceAlone: Bool) -> String {
+/// is left out with it, but for `keepsLineBreaks`.
+private func escapedForHtmx(
+  _ selector: String, endSpaceAlone: Bool, keepsLineBreaks: Bool
+) -> String {
   let scalars = Array(selector.unicodeScalars)
   let isQuoted = quotedPlaces(scalars)
   var written = String.UnicodeScalarView()
@@ -294,11 +300,16 @@ private func escapedForHtmx(_ selector: String, endSpaceAlone: Bool) -> String {
       continue
     }
     let next = index + 1 < scalars.count ? scalars[index + 1] : nil
-    let isLineBreak = ["\n", "\r", "\u{C}"].contains(scalar)
     let isReadByHtmx =
       isEscaped && isHtmxSpace(scalar)
       || !endSpaceAlone && (scalar == "," || scalar == "<" || scalar == "/" && next == ">")
-    if isEscaped && isLineBreak && isQuoted[index - 1] {
+    if isEscaped && isLineBreak(scalar) && isQuoted[index - 1] {
+      if keepsLineBreaks {
+        written.append(scalar)
+        escapeDigits = 0
+        isEscaped = false
+        continue
+      }
       written.removeLast()
       if escapeDigits > 0 { written.append(" ") }
       escapeDigits = 0
@@ -352,9 +363,23 @@ private func piece(
     text,
     isAfterACommaOfAName && isDropped
       || left.contains { isQuoted[$0] || isAfterACommaOfAName && $0 < word.lowerBound },
-    left.filter { $0 > 0 && scalars[$0 - 1] == "\\" && isQuoted[$0] && isHtmxSpace(scalars[$0]) }
-      .map { scalars[$0] }
+    left.filter { isEscapedWhitespace(scalars, isQuoted, $0) }.map { scalars[$0] }
   )
+}
+
+/// Whether CSS reads the whitespace at `index` as escaped: it stands after a "\" that is not itself escaped, and is no
+/// line break of a string, which with its "\" stands for nothing.
+private func isEscapedWhitespace(
+  _ scalars: [Unicode.Scalar], _ isQuoted: [Bool], _ index: Int
+) -> Bool {
+  isHtmxSpace(scalars[index])
+    && scalars[..<index].reversed().prefix { $0 == "\\" }.count % 2 == 1
+    && !(isLineBreak(scalars[index]) && isQuoted[index - 1])
+}
+
+/// CSS's newlines.
+private func isLineBreak(_ scalar: Unicode.Scalar) -> Bool {
+  ["\n", "\r", "\u{C}"].contains(scalar)
 }
 
 /// normalizeSelector's: the places of `range` without whitespace at its ends and then without htmx's marks.
