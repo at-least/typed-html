@@ -1,0 +1,36 @@
+https://github.com/at-least/typed-html/actions/runs/52913136707
+-- Linux
+typedhtml: build failed after 70s: all it printed: /home/runner/.cache/one-gate/failures/gate-3478_21728b52171237-038c6547/typed-html-2026-12-31-061022-36D3.txt
+one-gate test --all --note ended with exit status 1
+the whole output of each program that failed, whose path a line of this note names under /home/runner/.cache/one-gate/failures, is in this run's artifact failures-Linux
+-- its last lines
+e: the standard: simulators of a repository's own took 1.1 s
+gate: the files meet the standard (25s)
+typedhtml: build failed after 70s: all it printed: /home/runner/.cache/one-gate/failures/gate-3478_21728b52171237-038c6547/typed-html-2026-12-31-061022-36D3.txt
+(65 of the 88 lines printed are left out, 0 of them marked as a failure's)
+error: SwiftCompile normal x86_64 /home/runner/work/typed-html/typed-html/.build/out/Intermediates.noindex/TypedHTML.build/Debug-linux-x86_64/AcceptanceTests-p.build/DerivedSources/test_anchor.swift failed with a nonzero exit code. Command line:     cd /home/runner/work/typed-html
+error: SwiftCompile normal x86_64 /home/runner/work/typed-html/typed-html/Tests/AcceptanceTests/ARIATests.swift failed with a nonzero exit code. Command line:     cd /home/runner/work/typed-html
+error: SwiftCompile normal x86_64 /home/runner/work/typed-html/typed-html/Tests/AcceptanceTests/AttributeTests.swift failed with a nonzero exit code. Command line:     cd /home/runner/work/typed-html
+error: SwiftCompile normal x86_64 /home/runner/work/typed-html/typed-html/Tests/AcceptanceTests/AutocompleteTests.swift failed with a nonzero exit code. Command line:     cd /home/runner/work/typed-html
+error: SwiftCompile normal x86_64 /home/runner/work/typed-html/typed-html/Tests/AcceptanceTests/CheckGrowthTests.swift failed with a nonzero exit code. Command line:     cd /home/runner/work/typed-html
+error: SwiftCompile normal x86_64 /home/runner/work/typed-html/typed-html/Tests/AcceptanceTests/CodePointTests.swift failed with a nonzero exit code. Command line:     cd /home/runner/work/typed-html
+error: SwiftCompile normal x86_64 /home/runner/work/typed-html/typed-html/Tests/AcceptanceTests/DeterminismTests.swift failed with a nonzero exit code. Command line:     cd /home/runner/work/typed-html
+error: SwiftCompile normal x86_64 /home/runner/work/typed-html/typed-html/Tests/AcceptanceTests/ElementTests.swift failed with a nonzero exit code. Command line:     cd /home/runner/work/typed-html
+error: SwiftCompile normal x86_64 /home/runner/work/typed-html/typed-html/Tests/AcceptanceTests/EndlessPartTests.swift failed with a nonzero exit code. Command line:     cd /home/runner/work/typed-html
+error: SwiftCompile normal x86_64 /home/runner/work/typed-html/typed-html/Tests/AcceptanceTests/FirstNewlineTests.swift failed with a nonzero exit code. Command line:     cd /home/runner/work/typed-html
+error: SwiftCompile normal x86_64 /home/runner/work/typed-html/typed-html/Tests/AcceptanceTests/Growth.swift failed with a nonzero exit code. Command line:     cd /home/runner/work/typed-html
+macro expansion #expect:1:1: error: expression took 660ms to type-check (limit: 500ms)
+    |  | `- error: expression took 660ms to type-check (limit: 500ms)
+/home/runner/work/typed-html/typed-html/Tests/AcceptanceTests/EndlessPartTests.swift:385:3: error: expression took 681ms to type-check (limit: 500ms)
+383 |   #expect(got.html.hasSuffix("</section><section>written</section></div>"))
+384 |   #expect(got.refusals.count == 3, "the render refused \(got.refusals)")
+385 |   #expect(got.refusals.suffix(2) == ["Card:0: " + leftOut, "Stack:0: " + leftOut])
+    |   `- error: expression took 681ms to type-check (limit: 500ms)
+386 |   #expect(got.found.count == 3, "check() found \(got.found)")
+387 | }
+Failed frontend command:
+/usr/bin/swift-frontend -frontend -c -primary-file /home/runner/work/typed-html/typed-html/.build/out/Intermediates.noindex/TypedHTML.build/Debug-linux-x86_64/AcceptanceTests-p.build/DerivedSources/test_anchor.swift -primary-file /home/runner/work/typed-html/typed-html/Tests/AcceptanceTests/ARIATests.swift -primary-file /home/runner/work/typed-html/typed-html/Tests/AcceptanceTests/AttributeTests.s
+error: Build failed
+swift build --build-tests ended with exit status 1: the package does not build: mend the errors above
+gate: stopped at typedhtml/build
+gate: its times are noted on b87c3b02e1b3, refs/notes/gate-times/linux: one-gate times compares them
