@@ -376,14 +376,14 @@ private func piece(
     text,
     isAfterACommaOfAName && isDropped
       || left.contains { isQuoted[$0] || isAfterACommaOfAName && $0 < word.lowerBound },
-    left.filter { isEscapedWhitespace(scalars, isQuoted, $0) }.map { scalars[$0] }
+    left.filter { isEscapedWhitespace(at: $0, in: scalars, isQuoted: isQuoted) }.map { scalars[$0] }
   )
 }
 
 /// Whether CSS reads the whitespace at `index` as escaped: it stands after a "\" that is not itself escaped, and is no
 /// line break of a string, which with its "\" stands for nothing.
 private func isEscapedWhitespace(
-  _ scalars: [Unicode.Scalar], _ isQuoted: [Bool], _ index: Int
+  at index: Int, in scalars: [Unicode.Scalar], isQuoted: [Bool]
 ) -> Bool {
   isHtmxSpace(scalars[index])
     && scalars[..<index].reversed().prefix { $0 == "\\" }.count % 2 == 1
