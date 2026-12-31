@@ -341,7 +341,7 @@ package func cssEscapes(of lost: [Unicode.Scalar]) -> [String] {
 }
 
 /// What a refusal says to write where more than one whitespace is lost.
-package func writeEachEscape(_ escapes: [String]) -> Wording {
+package func eachEscapeFix(_ escapes: [String]) -> Wording {
   let all = escapes.dropLast().joined(separator: ", ")
   return "write each of those as CSS's escape, \(code: all) and \(code: escapes.last ?? "")"
 }

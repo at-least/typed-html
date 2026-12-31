@@ -115,7 +115,7 @@ func endSpaceInAnHxSelectorsList(_ lost: [Unicode.Scalar]) -> Wording {
       ##" lists a selector that ends in an escaped space, which htmx takes off: write it as CSS's escape, as in .css(#".a\000020"#) for an element of the class "a ""##
   }
   let write: Wording =
-    escapes.count == 1 ? "write that whitespace as CSS's escape" : writeEachEscape(escapes)
+    escapes.count == 1 ? "write that whitespace as CSS's escape" : eachEscapeFix(escapes)
   return
     " lists a selector that ends in an escaped whitespace, which htmx takes off: \(write), as in .css(#\".a\(code: escapes.first ?? "")\"#)"
 }

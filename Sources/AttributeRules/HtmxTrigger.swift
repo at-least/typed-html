@@ -425,7 +425,7 @@ private struct TriggerReader: ~Copyable {
     if escapes.count == 1 {
       return "\(start)one too: write that whitespace as CSS's escape, \(code: escapes[0])"
     }
-    return "\(start)one too: \(writeEachEscape(escapes))"
+    return "\(start)one too: \(eachEscapeFix(escapes))"
   }
 
   private func noSelector(of source: String) -> Wording {
