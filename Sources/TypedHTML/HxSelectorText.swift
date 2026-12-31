@@ -91,8 +91,9 @@ private let marksInASwapsSelector = marksInAString(
   ##"#"[title='a\00003cb']"# for the title "a<b" and #"[title='a\00002f>b']"# for the title "a/>b""##
 )
 
-/// A space is told in the words that name a class of it, which no other whitespace of HTML's can be in. `example`: how
-/// the literal of CSS is written in the place.
+/// A space alone of the whitespace htmx trims is seen as itself inside the class name the words quote, `class "a "`; a
+/// tab or a no-break space there would be invisible or taken for a space, so of another whitespace the words name its
+/// escape alone. `example`: how the literal of CSS is written in the place.
 private func endSpace(_ lost: Unicode.Scalar, _ example: (Wording) -> Wording) -> Wording {
   let literal: Wording = "#\".a\(code: cssEscape(lost))\"#"
   if lost == " " {
