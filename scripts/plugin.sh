@@ -236,9 +236,11 @@ else
     exit 1
   fi
 fi
-# In the scratch folder of another package, whose TypedHTML is this one's. The lint runs where its input is newer.
+# In the scratch folder of another package, whose TypedHTML is this one's. The lint runs where its input is newer, so what
+# the plugin wrote for an earlier run is removed and written anew. No file git tracks is touched: SwiftPM runs git status
+# as it reads a manifest, which opens a file whose time changed, in whichever step reads one next.
 snippets="Tests/testdata/PluginSnippets"
-touch "$snippets/Package.swift"
+rm -rf .build/plugin-folder/plugins/outputs/pluginsnippets
 build "$snippets" plugin-folder Site
 summary="$(grep -F "typedhtml-lint: 1 files, largest body" <<<"$said" || true)"
 [[ $code == 0 && $summary == *", limit 100; 1 targets judged for the plugin (Site); target Site builds with warnings as errors" ]] || {
