@@ -207,13 +207,13 @@ func aCommaOfATriggersSourceAfterAKeywordIsRefused(
 func anEscapedSpaceAtTheEndOfATriggersSourceIsRefused(selector: HxSelector, name: String) {
   #expect(
     refusals(from: selector) == [
-      ##"Pages/Jobs.swift:42: div: HxSelector.\##(name)(".a\\ ") in from: ends in an escaped space, which htmx takes off: write it as CSS's escape, as in .css(#".a\000020"#) for an element of the class "a ""##
+      ##"Pages/Jobs.swift:42: div: HxSelector.\##(name)(".a\\ ") in from: ends in an escaped space, which htmx takes off: write it as CSS's escape, as in .css(#".a\000020"#)"##
     ])
   #expect(refusals(from: .closest(#".a\000020"#)) == [])
 }
 
 private func endSpace(_ example: String) -> String {
-  " ends in an escaped space, which htmx takes off: write it as CSS's escape, as in \(example) for an element of the class \"a \""
+  " ends in an escaped space, which htmx takes off: write it as CSS's escape, as in \(example)"
 }
 
 /// normalizeSelector trims the selector of every attribute that querySelectorAllExt reads, and hx-trigger's parser that of
@@ -338,7 +338,7 @@ func aCommaOfATriggersSourceThatChangesNothingIsTaken(css: String) {
 func anEscapedSpaceAtTheEndOfASelectorOfATriggersListIsRefusedInTheWordsOfTheSpace(css: String) {
   #expect(
     refusals(from: .css("\(css)")) == [
-      "Pages/Jobs.swift:42: div: HxSelector.css(\(css.debugDescription)) in from: lists a selector that ends in an escaped space, which htmx takes off: write it as CSS's escape, as in .css(#\".a\\000020\"#) for an element of the class \"a \""
+      "Pages/Jobs.swift:42: div: HxSelector.css(\(css.debugDescription)) in from: lists a selector that ends in an escaped space, which htmx takes off: write it as CSS's escape, as in .css(#\".a\\000020\"#)"
     ])
   #expect(refusals(from: .css("\(css.replacing(#"\ "#, with: #"\000020"#))")) == [])
 }
@@ -363,7 +363,7 @@ func aLineBreakInAStringThatHtmxKeepsLeavesTheWordsOfTheSpace(lineBreak: String)
   let css = ".a\\ ,[title='b\\\(lineBreak)c']"
   #expect(
     refusals(from: .css("\(css)")) == [
-      "Pages/Jobs.swift:42: div: HxSelector.css(\(css.debugDescription)) in from: lists a selector that ends in an escaped space, which htmx takes off: write it as CSS's escape, as in .css(#\".a\\000020\"#) for an element of the class \"a \""
+      "Pages/Jobs.swift:42: div: HxSelector.css(\(css.debugDescription)) in from: lists a selector that ends in an escaped space, which htmx takes off: write it as CSS's escape, as in .css(#\".a\\000020\"#)"
     ])
 }
 

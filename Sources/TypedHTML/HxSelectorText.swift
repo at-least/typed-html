@@ -91,14 +91,12 @@ private let marksInASwapsSelector = marksInAString(
   ##"#"[title='a\00003cb']"# for the title "a<b" and #"[title='a\00002f>b']"# for the title "a/>b""##
 )
 
-/// A space alone of the whitespace htmx trims is seen as itself inside the class name the words quote, `class "a "`; a
-/// tab or a no-break space there would be invisible or taken for a space, so of another whitespace the words name its
-/// escape alone. `example`: how the literal of CSS is written in the place.
+/// `example`: how the literal of CSS is written in the place.
 private func endSpace(_ lost: Unicode.Scalar, _ example: (Wording) -> Wording) -> Wording {
   let literal: Wording = "#\".a\(code: cssEscape(lost))\"#"
   if lost == " " {
     return
-      " ends in an escaped space, which htmx takes off: write it as CSS's escape, as in \(example(literal)) for an element of the class \"a \""
+      " ends in an escaped space, which htmx takes off: write it as CSS's escape, as in \(example(literal))"
   }
   return
     " ends in an escaped whitespace, which htmx takes off: write that whitespace as CSS's escape, as in \(example(literal))"
@@ -113,7 +111,7 @@ func endSpaceInAnHxSelectorsList(_ lost: [Unicode.Scalar]) -> Wording {
   let escapes = cssEscapes(of: lost)
   if escapes == [cssEscape(" ")] {
     return
-      ##" lists a selector that ends in an escaped space, which htmx takes off: write it as CSS's escape, as in .css(#".a\000020"#) for an element of the class "a ""##
+      ##" lists a selector that ends in an escaped space, which htmx takes off: write it as CSS's escape, as in .css(#".a\000020"#)"##
   }
   let write: Wording =
     escapes.count == 1 ? "write that whitespace as CSS's escape" : eachEscapeFix(escapes)

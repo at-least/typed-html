@@ -97,13 +97,13 @@ private let heldElsewhere: [String: (file: String, test: String)] = [
       "Tests/AcceptanceTests/HxTests.swift", "aSelectorOfASwapStartingWithAnHtmxKeywordIsRefused"
     ),
   // No selector of the page's ends in one.
-  " ends in an escaped space, which htmx takes off: write it as CSS's escape, as in … for an element of the class \"a \"":
+  " ends in an escaped space, which htmx takes off: write it as CSS's escape, as in …":
     (
       "Tests/AcceptanceTests/HxSelectorListTests.swift",
       "anEscapedSpaceAtTheEndIsRefusedInEachAttributeThatHtmxTrims"
     ),
   // No selector of the page's lists one.
-  " lists a selector that ends in an escaped space, which htmx takes off: write it as CSS's escape, as in .css(#\".a\\000020\"#) for an element of the class \"a \"":
+  " lists a selector that ends in an escaped space, which htmx takes off: write it as CSS's escape, as in .css(#\".a\\000020\"#)":
     (
       "Tests/AcceptanceTests/HxSelectorListTests.swift",
       "anEscapedSpaceAtTheEndOfASelectorOfATriggersListIsRefusedInTheWordsOfTheSpace"
